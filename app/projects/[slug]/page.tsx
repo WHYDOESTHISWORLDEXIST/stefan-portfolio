@@ -53,7 +53,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         <p>Next project</p>
         <a href={`/projects/${nextProject.slug}`}>{nextProject.title} <span>→</span></a>
       </aside>
-      <footer className="footer shell"><span>© 2026 Stefan Cutler</span><a href="/projects">Project index</a></footer>
+      <footer className="footer shell"><span>© 2026 Stefan Cutler</span><div className="footerLinks"><a href="/privacy">Privacy</a><a href="/projects">Project index</a></div></footer>
     </main>
   );
 }

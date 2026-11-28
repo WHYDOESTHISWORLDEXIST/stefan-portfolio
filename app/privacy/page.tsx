@@ -32,7 +32,7 @@ export default function PrivacyPage() {
         </article>
       </div>
 
-      <footer className="footer shell"><span>© 2026 Stefan</span><div className="footerLinks"><a href="/contact">Contact</a><a href="#top">Back to top ↑</a></div></footer>
+      <footer className="footer shell"><span>© 2026 Stefan Cutler</span><div className="footerLinks"><a href="/contact">Contact</a><a href="#top">Back to top ↑</a></div></footer>
     </main>
   );
 }

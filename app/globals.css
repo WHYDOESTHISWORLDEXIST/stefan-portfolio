@@ -212,3 +212,83 @@ img, video { height: auto; }
   .projectFacts { grid-template-columns: minmax(0, 1fr); }
   .projectStoryLead, .projectFacts { margin-left: 0; }
 }
+
+/* Phones: show the four topic counts as a 2 x 2 grid instead of four tall rows. */
+@media (max-width: 30rem) {
+  .topicBarInner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .topicBar a, .topicBar a:not(:first-child) { padding: .8rem .6rem; font-size: 10px; }
+  .topicBar a:nth-child(odd) { box-shadow: inset 0 -1px var(--line), inset -1px 0 var(--line); }
+}
+
+/* ---------- Title screen: drop the letters to open the site ---------- */
+.intro-seen .titleGate { display: none; }
+.titleGate { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: #000; color: #fff; transition: background-color .6s ease; }
+.titleGate.isSplit { background: transparent; pointer-events: none; }
+.titleStage { position: absolute; inset: 0; will-change: transform; }
+.titlePanel { position: absolute; inset: 0; background: #000; transition: transform 1.25s cubic-bezier(.6,0,.3,1) .1s; }
+.titlePanelLeft { clip-path: inset(0 49.6% 0 0); }
+.titlePanelRight { clip-path: inset(0 0 0 50%); }
+.isSplit .titlePanelLeft { transform: translate3d(-62vw, 4vh, 0) rotate(-4deg); }
+.isSplit .titlePanelRight { transform: translate3d(62vw, 4vh, 0) rotate(4deg); }
+
+.titleCrack { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.titleCrack path { fill: none; stroke: #e9e9e9; stroke-width: 1.5px; stroke-linejoin: bevel; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1), stroke-width .4s ease, opacity .3s ease; filter: drop-shadow(0 0 6px rgba(255,255,255,.35)); }
+.isQuake .titleCrack path { stroke-width: 4px; transition-duration: .2s; }
+.isSplit .titleCrack { opacity: 0; transition: opacity .25s ease; }
+
+.titleName { position: absolute; left: 0; right: 0; top: 30vh; display: flex; flex-wrap: wrap; justify-content: center; gap: 4.5vh clamp(1.2rem, 3vw, 3rem); padding-inline: 16px; }
+.titleWord { display: flex; gap: clamp(.35rem, .7vw, .7rem); }
+/* Keep the second row's strings behind the first row's blocks. */
+.titleWord:first-child { position: relative; z-index: 1; }
+.titleLetter {
+  --size: clamp(2.6rem, 6.3vw, 6.6rem);
+  position: relative; display: grid; place-items: center; width: var(--size); height: calc(var(--size) * 1.12);
+  padding: 0; border: 0; background: none; cursor: pointer; color: #000;
+  will-change: transform; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+/* The string the letter hangs from. */
+.titleLetter::before { content: ''; position: absolute; left: 50%; bottom: 100%; width: 1px; height: 100vh; background: linear-gradient(to top, rgba(255,255,255,.55), rgba(255,255,255,.08)); transform-origin: 50% 100%; transition: transform .25s ease-in, opacity .25s ease-in; }
+.titleLetter.isCut::before { transform: translateY(-30px) scaleY(.4); opacity: 0; }
+.titleGlyph {
+  display: grid; place-items: center; width: 100%; height: 100%;
+  background: #f4f4f2; border-radius: 3px;
+  box-shadow: inset 0 calc(var(--size) * -.07) 0 rgba(0,0,0,.2), inset 0 2px 0 rgba(255,255,255,.9), 0 0 0 1px rgba(255,255,255,.1);
+  font: 800 calc(var(--size) * .78)/1 var(--font-geist-sans), Arial, Helvetica, sans-serif; letter-spacing: 0;
+  transform-origin: 50% -60vh; animation: titleSway var(--sway, 3s) ease-in-out var(--delay, 0s) infinite alternate;
+  position: relative; overflow: hidden; user-select: none;
+}
+.titleLetter.isCut .titleGlyph { animation: none; }
+/* Cracks appear on the block with each click. */
+.titleGlyph::after { content: ''; position: absolute; inset: 0; background-repeat: no-repeat; background-size: 100% 100%; opacity: 0; transition: opacity .1s; }
+.titleLetter[data-hits="1"] .titleGlyph::after { opacity: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 112' preserveAspectRatio='none'%3E%3Cpath d='M64 0 L58 18 L67 30 L55 46' fill='none' stroke='%23111' stroke-width='2.4'/%3E%3C/svg%3E"); }
+.titleLetter[data-hits="2"] .titleGlyph::after,
+.titleLetter[data-hits="3"] .titleGlyph::after { opacity: 1; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 112' preserveAspectRatio='none'%3E%3Cpath d='M64 0 L58 18 L67 30 L55 46 L61 60 L48 78' fill='none' stroke='%23111' stroke-width='2.6'/%3E%3Cpath d='M58 18 L40 24 L30 20' fill='none' stroke='%23111' stroke-width='2'/%3E%3Cpath d='M55 46 L78 52 L90 66' fill='none' stroke='%23111' stroke-width='2'/%3E%3Cpath d='M0 84 L14 80 L22 90 L36 86' fill='none' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E"); }
+.titleLetter.isJolt .titleGlyph { animation: titleJolt .28s cubic-bezier(.3,.7,.4,1); }
+.titleLetter:hover .titleGlyph { background: #fff; }
+.titleLetter:focus-visible { outline: none; }
+.titleLetter:focus-visible .titleGlyph { outline: 3px solid #6ea0ff; outline-offset: 4px; }
+@keyframes titleSway { from { transform: rotate(-.35deg); } to { transform: rotate(.35deg); } }
+@keyframes titleJolt { 0% { transform: translate(0,0) rotate(0); } 25% { transform: translate(-5px,3px) rotate(-4deg); } 55% { transform: translate(4px,-1px) rotate(3deg); } 100% { transform: translate(0,0) rotate(0); } }
+
+.titleGround { position: absolute; left: 0; right: 0; top: 86vh; height: 1px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55) 15%, rgba(255,255,255,.55) 85%, transparent); transition: opacity .3s; }
+.isSplit .titleGround { opacity: 0; }
+
+.titleDust { position: absolute; background: #cfcfcf; border-radius: 1px; pointer-events: none; animation: titleDust .8s cubic-bezier(.2,.7,.4,1) forwards; }
+@keyframes titleDust { to { transform: translate(var(--dx), var(--dy)) rotate(160deg); opacity: 0; } }
+
+.titleHint { position: absolute; left: 0; right: 0; top: calc(86vh + 1.6rem); margin: 0; text-align: center; color: #8a8a8a; font: 12px/1.4 var(--font-geist-mono), monospace; letter-spacing: .12em; text-transform: uppercase; opacity: 0; animation: titleFadeIn .8s ease 1.6s forwards; transition: opacity .4s ease; }
+.titleHint.isGone, .isSplit .titleHint { animation: none; opacity: 0; }
+@keyframes titleFadeIn { to { opacity: 1; } }
+
+.titleSkip { position: absolute; top: 16px; right: 16px; z-index: 2; min-height: 2.75rem; padding: 0 14px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: transparent; color: #9a9a9a; font: 12px var(--font-geist-mono), monospace; letter-spacing: .06em; cursor: pointer; transition: color .2s, border-color .2s, opacity .3s; }
+.titleSkip:hover, .titleSkip:focus-visible { color: #fff; border-color: #fff; outline: none; }
+.isSplit .titleSkip { opacity: 0; }
+
+@media (max-width: 52rem) {
+  .titleName { top: 24vh; flex-direction: column; align-items: center; }
+  .titleLetter { --size: clamp(2.4rem, 13vw, 5.2rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .titleGlyph { animation: none; }
+  .titlePanel { transition-duration: .6s; }
+}
