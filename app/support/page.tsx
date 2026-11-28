@@ -25,7 +25,7 @@ export default function SupportPage() {
           <p className="supportNote">Opens in a new tab. Any payment is handled on Buy Me a Coffee, not on this website.</p>
         </div>
       </section>
-      <footer className="footer shell"><span>© 2026 Stefan</span><div className="footerLinks"><a href="/privacy">Privacy</a><a href="/">Back home ↑</a></div></footer>
+      <footer className="footer shell"><span>© 2026 Stefan Cutler</span><div className="footerLinks"><a href="/privacy">Privacy</a><a href="/">Back home ↑</a></div></footer>
     </main>
   );
 }

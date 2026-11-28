@@ -1,8 +1,16 @@
 import Image from 'next/image';
 import { projects } from './projects/projects';
+import TitleGate from './components/TitleGate';
+
+// Runs before the page paints so returning visitors never see a flash of the
+// intro. Visiting /?intro clears the flag and plays it again.
+const introScript = `try{var k='stefan-intro-seen';if(new URLSearchParams(location.search).has('intro'))sessionStorage.removeItem(k);if(sessionStorage.getItem(k))document.documentElement.classList.add('intro-seen')}catch(e){}`;
 
 export default function Home() {
   return (
+    <>
+    <script dangerouslySetInnerHTML={{ __html: introScript }} />
+    <TitleGate />
     <main id="top">
       <nav className="nav shell" aria-label="Main navigation">
         <a className="wordmark" href="#top">Stefan</a>
@@ -21,7 +29,7 @@ export default function Home() {
         <p className="kicker">Developer in progress</p>
         <h1>Hello, I&apos;m Stefan.</h1>
         <p className="intro">I&apos;m learning to build for the web. This is where I keep track of what I&apos;ve made, what I&apos;m figuring out, and what comes next.</p>
-        <div className="heroMeta"><a href="#projects">See what I&apos;m working on ↓</a><span>Last updated September 2026</span></div>
+        <div className="heroMeta"><a href="#projects">See what I&apos;m working on ↓</a><span>Last updated November 2026</span></div>
       </section>
 
       <section className="work shell" id="projects">
@@ -29,7 +37,7 @@ export default function Home() {
         <div className="projectList">
           {projects.map((project, index) => (
             <article className="project" key={project.title}>
-              <span className="projectNumber">0{index + 1}</span>
+              <span className="projectNumber">{String(index + 1).padStart(2, '0')}</span>
               <div>
                 <h3>{project.title}</h3>
                 <p>{project.shortDescription}</p>
@@ -86,7 +94,8 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="footer shell"><span>© 2026 Stefan</span><div className="footerLinks"><a href="/privacy">Privacy</a><a href="#top">Back to top ↑</a></div></footer>
+      <footer className="footer shell"><span>© 2026 Stefan Cutler</span><div className="footerLinks"><a href="/privacy">Privacy</a><a href="/?intro">Replay intro</a><a href="#top">Back to top ↑</a></div></footer>
     </main>
+    </>
   );
 }

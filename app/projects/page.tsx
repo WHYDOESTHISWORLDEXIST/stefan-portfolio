@@ -15,7 +15,7 @@ export default function ProjectsPage() {
       <div className="topicProjectGrid">
         {projects.map((project, index) => (
           <article className="topicProjectCard" key={project.slug}>
-            <span>0{index + 1} / {project.year}</span>
+            <span>{String(index + 1).padStart(2, '0')} / {project.year}</span>
             <h2>{project.title}</h2>
             <p>{project.shortDescription}</p>
             <a href={`/projects/${project.slug}`}>Open project page →</a>

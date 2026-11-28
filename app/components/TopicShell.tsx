@@ -20,7 +20,7 @@ export default function TopicShell({ eyebrow, title, intro, children }: TopicShe
         <p>{intro}</p>
       </header>
       <section className="topicContent shell">{children}</section>
-      <footer className="footer shell"><span>© 2026 Stefan Cutler</span><a href="/">Back home</a></footer>
+      <footer className="footer shell"><span>© 2026 Stefan Cutler</span><div className="footerLinks"><a href="/privacy">Privacy</a><a href="/">Back home ↑</a></div></footer>
     </main>
   );
 }
