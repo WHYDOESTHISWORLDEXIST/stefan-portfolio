@@ -1,0 +1,377 @@
+/*
+ * The 3D mountain. A plain class (no React) that owns the three.js scene:
+ * real Rainier terrain from the baked height map, ground coloured per pixel
+ * by height and slope, baked sun shadow and occlusion, the résumé trie
+ * painted into the ground as worn trail, a forest, signposts, a cloud collar
+ * and a physical sky. The overlay drives it with setGoal() and focusItem().
+ */
+
+import * as THREE from 'three';
+
+export type TriePoint = [number, number];
+export type TrieJson = {
+  meta: { W: number; N: number; LO: number; HI: number; MPU: number; EX: number; sun: [number, number, number]; trailMask: number };
+  summit: { x: number; z: number; y: number };
+  trunk: TriePoint[];
+  nodes: { section: string; t: number; x: number; z: number; y: number }[];
+  branches: { section: string; item: string; pts: TriePoint[]; end: { x: number; z: number; y: number } }[];
+};
+export type Assets = {
+  trie: TrieJson;
+  height: Float32Array; // world-unit heights on an N × N grid
+  trailPixels: Uint8ClampedArray; // RGBA of trails.png, for keeping trees off the paths
+  lightTex: THREE.Texture;
+  trailTex: THREE.Texture;
+  labels: { sections: Record<string, string>; items: Record<string, string> };
+};
+export type SceneOptions = { mobile: boolean; onPick: (itemId: string) => void };
+
+const NOISE_GLSL = `
+float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n1(p);p*=2.03;a*=.5;}return s;}`;
+
+const GROUND_FRAG = `${NOISE_GLSL}
+uniform sampler2D tr; uniform sampler2D lm; uniform vec3 sd; uniform vec3 fc; uniform vec3 cp; uniform float Wd; uniform float fd; uniform float hi;
+varying vec3 vW; varying vec3 vN;
+void main(){
+  vec3 N=normalize(vN); float h=vW.y; float sl=1.-N.y; vec2 p=vW.xz; vec2 uv=p/Wd+.5;
+  float a=fb(p*.06), b=fb(p*.55), c=fb(p*3.1), st=n1(vec2(p.x*.4,h*2.2));
+  float tl=hi*.31+(a-.5)*9.; float sn=hi*.4+(a-.5)*10.;
+  vec3 forest=mix(vec3(.035,.06,.03),vec3(.07,.1,.045),b);
+  vec3 mead=mix(vec3(.14,.15,.06),vec3(.22,.2,.1),b);
+  vec3 rk=mix(vec3(.12,.1,.09),vec3(.26,.23,.2),b*.6+st*.4); rk=mix(rk,vec3(.2,.11,.08),smoothstep(.55,.8,st)*.35);
+  vec3 snw=vec3(.82,.86,.92);
+  vec3 col=forest;
+  col=mix(col,mead,smoothstep(tl-2.,tl+2.,h));
+  col=mix(col,rk,smoothstep(tl+1.,tl+9.,h)*.85);
+  col=mix(col,rk,smoothstep(.42,.62,sl+(c-.5)*.15));
+  float sa=smoothstep(sn-2.5,sn+2.5,h+(b-.5)*4.)*(1.-smoothstep(.5,.78,sl+(c-.5)*.25));
+  sa=max(sa,smoothstep(sn+14.,sn+20.,h)*(1.-smoothstep(.75,.95,sl)));
+  col=mix(col,snw*(.92+.1*c),sa);
+  float cre=smoothstep(.62,.7,n1(vec2(p.x*1.6,p.y*.25)+a*3.))*sa*smoothstep(.12,.3,sl); col*=1.-cre*.35;
+  float t=texture2D(tr,uv).r;
+  vec3 dirt=mix(vec3(.34,.27,.17),vec3(.46,.38,.26),c); vec3 boot=vec3(.52,.56,.64);
+  float tw=smoothstep(.04,.42,t);
+  col=mix(col,col*.55,smoothstep(.0,.12,t)*(1.-tw)*.6);
+  col=mix(col,mix(dirt,boot,sa),tw*.96);
+  vec2 L=texture2D(lm,uv).rg;
+  float dif=max(dot(N,sd),0.)*L.r;
+  vec3 l=col*(vec3(1.,.93,.82)*1.25*dif+vec3(.45,.56,.75)*.42*L.g*(.55+.45*N.y));
+  vec3 V=normalize(cp-vW); l+=sa*L.r*pow(max(dot(reflect(-sd,N),V),0.),24.)*vec3(.25);
+  float d=length(cp-vW); float f=1.-exp(-d*d*fd*fd);
+  float e=smoothstep(.4,.5,max(abs(p.x),abs(p.y))/Wd);
+  l=mix(l,fc,max(f,e));
+  gl_FragColor=vec4(pow(l,vec3(1./2.2)),1.);
+}`;
+
+function hash(x: number, y: number) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x: number, y: number) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x: number, y: number) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < 4; i++) { s += a * vnoise(x * f, y * f); f *= 2.07; a *= 0.5; } return s; }
+
+// A signpost face with text drawn on a canvas.
+function signTexture(text: string, accent: boolean) {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 160;
+  const g = c.getContext('2d')!;
+  g.fillStyle = accent ? '#7d2a1c' : '#6b4a26';
+  g.fillRect(0, 0, 512, 160);
+  g.strokeStyle = accent ? '#d9a13f' : '#e8d3a0';
+  g.lineWidth = 8;
+  g.strokeRect(10, 10, 492, 140);
+  g.fillStyle = '#f5ecd6';
+  let size = 54;
+  g.font = `600 ${size}px Georgia, serif`;
+  while (g.measureText(text).width > 460 && size > 22) { size -= 2; g.font = `600 ${size}px Georgia, serif`; }
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(text, 256, 84);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function cloudTexture(seed: number) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const g = c.getContext('2d')!;
+  const im = g.createImageData(128, 128);
+  for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) {
+    const dx = (i - 64) / 64, dy = (j - 64) / 64, r = Math.sqrt(dx * dx + dy * dy * 1.3);
+    const n = fbm(i * 0.05 + seed, j * 0.05 + seed * 2);
+    const a = Math.max(0, Math.min(1, Math.max(0, 1 - r) * (n * 1.6 - 0.25) * 1.7));
+    const k = (j * 128 + i) * 4, sh = 230 + 25 * (1 - dy) * 0.5;
+    im.data[k] = sh; im.data[k + 1] = sh; im.data[k + 2] = Math.min(255, sh + 8); im.data[k + 3] = a * 255;
+  }
+  g.putImageData(im, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+
+export class MountainScene {
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(42, 1, 0.3, 1400);
+  private ground: THREE.ShaderMaterial;
+  private halo = new THREE.Group();
+  private flagCloth: THREE.Mesh;
+  private picks: THREE.Object3D[] = [];
+  private raycaster = new THREE.Raycaster();
+  private path: THREE.Vector3[] = [];
+  private camPos: THREE.Vector3;
+  private look: THREE.Vector3;
+  private goal = 0;
+  private cur = 0;
+  private focus: THREE.Vector3 | null = null;
+  private stopsT: number[];
+  private raf = 0;
+  private clock = 0;
+  private W: number;
+  private N: number;
+  private H: Float32Array;
+  readonly summit: THREE.Vector3;
+
+  constructor(private canvas: HTMLCanvasElement, private assets: Assets, private opts: SceneOptions) {
+    const { trie } = assets;
+    this.W = trie.meta.W; this.N = trie.meta.N; this.H = assets.height;
+    this.summit = new THREE.Vector3(trie.summit.x, trie.summit.y, trie.summit.z);
+    this.stopsT = trie.nodes.map((n) => n.t);
+
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.mobile ? 1.5 : 1.75));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+    const fogColor = new THREE.Color(0xb9cfe0).convertSRGBToLinear();
+    this.scene.fog = new THREE.FogExp2(fogColor, 0.0042);
+    const sun = new THREE.Vector3(...trie.meta.sun).normalize();
+    this.scene.add(new THREE.HemisphereLight(0xcfe3ff, 0x334027, 1.6));
+    const sunLight = new THREE.DirectionalLight(0xfff0d8, 2.6);
+    sunLight.position.copy(sun).multiplyScalar(100);
+    this.scene.add(sunLight);
+
+    // Sky dome with a soft sun glow.
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sd: { value: sun } },
+      vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: 'varying vec3 d;uniform vec3 sd;void main(){float y=max(d.y,0.);vec3 c=mix(vec3(.72,.81,.88),vec3(.17,.38,.66),pow(y,.55));float s=max(dot(normalize(d),sd),0.);c+=vec3(1.,.9,.7)*pow(s,240.)*1.5+vec3(1.,.85,.6)*pow(s,8.)*.15;gl_FragColor=vec4(c,1.);}',
+    })));
+
+    // Terrain.
+    const SEG = opts.mobile ? 256 : 512;
+    const geo = new THREE.PlaneGeometry(this.W, this.W, SEG, SEG);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    // Ease the edges down to the valley floor so the terrain never ends in a cliff.
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const e = Math.max(Math.abs(x), Math.abs(z)) / (this.W / 2);
+      const k = Math.min(1, Math.max(0, (e - 0.86) / 0.14));
+      pos.setY(i, this.hAt(x, z) * (1 - k * k * (3 - 2 * k)));
+    }
+    geo.computeVertexNormals();
+    assets.trailTex.minFilter = THREE.LinearMipmapLinearFilter;
+    assets.trailTex.anisotropy = 4;
+    this.ground = new THREE.ShaderMaterial({
+      uniforms: {
+        tr: { value: assets.trailTex }, lm: { value: assets.lightTex }, sd: { value: sun }, fc: { value: fogColor },
+        cp: { value: new THREE.Vector3() }, Wd: { value: this.W }, fd: { value: 0.0042 }, hi: { value: trie.summit.y },
+      },
+      vertexShader: 'varying vec3 vW;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader: GROUND_FRAG,
+    });
+    this.scene.add(new THREE.Mesh(geo, this.ground));
+    // A valley floor running out to the horizon, lost in the haze.
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshBasicMaterial({ color: 0xb9cfe0 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.05;
+    this.scene.add(floor);
+
+    this.plantForest(opts.mobile ? 5000 : 11000);
+    this.placeSigns();
+
+    // Summit flag.
+    const postMat = new THREE.MeshLambertMaterial({ color: 0x8a5a2b });
+    const flag = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 5), postMat);
+    pole.position.y = 1.1;
+    flag.add(pole);
+    this.flagCloth = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.6), new THREE.MeshLambertMaterial({ color: 0xd85a30, side: THREE.DoubleSide }));
+    this.flagCloth.position.set(0.5, 1.9, 0);
+    flag.add(this.flagCloth);
+    flag.position.copy(this.summit);
+    this.scene.add(flag);
+
+    this.buildClouds(opts.mobile ? 160 : 280);
+
+    // The camera follows a smoothed copy of the trunk.
+    const raw = trie.trunk.map(([x, z]) => new THREE.Vector3(x, this.hAt(x, z) + 0.4, z));
+    for (let i = 0; i < raw.length; i++) {
+      const v = new THREE.Vector3();
+      let n = 0;
+      for (let q = -5; q <= 5; q++) { v.add(raw[Math.max(0, Math.min(raw.length - 1, i + q))]); n++; }
+      this.path.push(v.divideScalar(n));
+    }
+    this.camPos = new THREE.Vector3(30, 80, 240);
+    this.look = new THREE.Vector3(this.summit.x, 22, this.summit.z);
+
+    canvas.addEventListener('click', this.onClick);
+    this.resize();
+    this.frame();
+  }
+
+  hAt(x: number, z: number) {
+    const N = this.N, W = this.W;
+    const gx = Math.min(N - 1.001, Math.max(0, (x / W + 0.5) * (N - 1)));
+    const gz = Math.min(N - 1.001, Math.max(0, (z / W + 0.5) * (N - 1)));
+    const i = Math.floor(gx), j = Math.floor(gz), fx = gx - i, fz = gz - j, H = this.H;
+    const a = H[j * N + i], b = H[j * N + i + 1], c = H[(j + 1) * N + i], d = H[(j + 1) * N + i + 1];
+    return a + (b - a) * fx + (c - a) * fz + (a - b - c + d) * fx * fz;
+  }
+
+  private plantForest(count: number) {
+    const { trailPixels, trie } = this.assets;
+    const TM = trie.meta.trailMask;
+    const treeline = trie.summit.y * 0.3;
+    const geo = new THREE.ConeGeometry(0.32, 1.5, 6);
+    geo.translate(0, 0.75, 0);
+    const trees = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xffffff }), count);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), col = new THREE.Color();
+    let placed = 0;
+    for (let tries = 0; placed < count && tries < count * 14; tries++) {
+      const x = (Math.random() - 0.5) * this.W * 0.92, z = (Math.random() - 0.5) * this.W * 0.92, y = this.hAt(x, z);
+      const lim = treeline + (fbm(x * 0.06, z * 0.06) - 0.5) * 9;
+      if (y > lim) continue;
+      const slope = Math.hypot(this.hAt(x + 0.6, z) - this.hAt(x - 0.6, z), this.hAt(x, z + 0.6) - this.hAt(x, z - 0.6)) / 1.2;
+      if (slope > 0.8 || fbm(x * 0.12 + 5, z * 0.12) < 0.36) continue;
+      const tx = Math.floor((x / this.W + 0.5) * TM), tz = Math.floor((z / this.W + 0.5) * TM);
+      if (trailPixels[(tz * TM + tx) * 4] > 20) continue; // keep the trail corridors clear
+      const k = 0.7 + Math.random() * 0.7 * (1 - (y / lim) * 0.5);
+      s.set(k, k * (0.9 + Math.random() * 0.5), k);
+      p.set(x, y - 0.1, z);
+      m.compose(p, q, s);
+      trees.setMatrixAt(placed, m);
+      col.setRGB(0.05 + Math.random() * 0.03, 0.1 + Math.random() * 0.05, 0.05 + Math.random() * 0.02, THREE.SRGBColorSpace);
+      trees.setColorAt(placed, col);
+      placed++;
+    }
+    trees.count = placed;
+    this.scene.add(trees);
+  }
+
+  private placeSigns() {
+    const { trie, labels } = this.assets;
+    const postGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.6, 5);
+    postGeo.translate(0, 0.8, 0);
+    const postMat = new THREE.MeshLambertMaterial({ color: 0x5c3d1e });
+    const make = (x: number, z: number, text: string, big: boolean, itemId?: string) => {
+      const g = new THREE.Group();
+      const post = new THREE.Mesh(postGeo, postMat);
+      if (big) post.scale.y = 1.35;
+      g.add(post);
+      const face = new THREE.Mesh(new THREE.PlaneGeometry(big ? 2.2 : 1.6, big ? 0.69 : 0.5), new THREE.MeshLambertMaterial({ map: signTexture(text, big), side: THREE.DoubleSide }));
+      face.position.y = big ? 2.2 : 1.6;
+      g.add(face);
+      g.position.set(x, this.hAt(x, z), z);
+      g.lookAt(this.summit.x + (x - this.summit.x) * 2, g.position.y, this.summit.z + (z - this.summit.z) * 2);
+      if (itemId) { face.userData.itemId = itemId; this.picks.push(face); }
+      this.scene.add(g);
+    };
+    trie.nodes.forEach((n) => make(n.x, n.z, labels.sections[n.section] ?? n.section, true));
+    trie.branches.forEach((b) => make(b.end.x, b.end.z, labels.items[b.item] ?? b.item, false, b.item));
+  }
+
+  private buildClouds(count: number) {
+    const textures = [cloudTexture(1), cloudTexture(7), cloudTexture(13)];
+    for (let i = 0; i < count; i++) {
+      const cap = i < count * 0.22;
+      const a = Math.random() * Math.PI * 2;
+      const r = cap ? Math.random() * 9 : 9 + Math.random() * 13;
+      const y = cap ? 3 + Math.random() * 1.5 : (Math.random() - 0.5) * 3.2 * (1 - Math.abs(r - 15) / 14);
+      const lum = cap ? 1 : 0.82 + Math.max(0, y) * 0.06;
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: textures[i % 3], transparent: true, depthWrite: false, opacity: cap ? 0.65 : 0.5 + Math.random() * 0.4, color: new THREE.Color(lum, lum, Math.min(1, lum * 1.03)) }));
+      sp.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      const k = cap ? 8 + Math.random() * 7 : 6 + Math.random() * 9;
+      sp.scale.set(k, k * (cap ? 0.35 : 0.5), 1);
+      this.halo.add(sp);
+    }
+    this.halo.position.set(this.summit.x, this.summit.y - 4.5, this.summit.z);
+    this.scene.add(this.halo);
+  }
+
+  private onClick = (e: MouseEvent) => {
+    const r = this.canvas.getBoundingClientRect();
+    const v = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    this.raycaster.setFromCamera(v, this.camera);
+    const hit = this.raycaster.intersectObjects(this.picks, false)[0];
+    if (hit?.object.userData.itemId) this.opts.onPick(hit.object.userData.itemId as string);
+  };
+
+  /** 0 = trailhead, 1 = summit. */
+  setGoal(t: number) { this.goal = Math.max(0, Math.min(1, t)); }
+
+  /** Fly out to an item's signpost, or back to the trunk with null. */
+  focusItem(itemId: string | null) {
+    const b = itemId ? this.assets.trie.branches.find((x) => x.item === itemId) : null;
+    this.focus = b ? new THREE.Vector3(b.end.x, this.hAt(b.end.x, b.end.z) + 1.4, b.end.z) : null;
+  }
+
+  /** Where the climber is, for the inset map and altitude readout. */
+  position() {
+    const f = this.cur * (this.path.length - 1);
+    const p = this.path[Math.min(this.path.length - 1, Math.round(f))];
+    return { x: p.x, z: p.z, y: p.y, feet: Math.round((((p.y / this.assets.trie.meta.EX) * this.assets.trie.meta.MPU) + this.assets.trie.meta.LO) * 3.28084) };
+  }
+
+  resize() {
+    const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h, false);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private frame = () => {
+    this.clock += 0.016;
+    this.cur += (this.goal - this.cur) * 0.05;
+    const path = this.path;
+    const f = this.cur * (path.length - 1), i0 = Math.floor(f), fr = f - i0;
+    const p = path[i0].clone().lerp(path[Math.min(path.length - 1, i0 + 1)], fr);
+    const ahead = path[Math.min(path.length - 1, i0 + 14)];
+    let near = 0;
+    for (const t of this.stopsT) near = Math.max(near, 1 - Math.min(1, Math.abs(this.cur - t) / 0.03));
+    const out = new THREE.Vector3(p.x - this.summit.x, 0, p.z - this.summit.z);
+    if (out.lengthSq() < 1) out.set(0.3, 0, 1);
+    out.normalize();
+    const over = Math.max(0, 1 - this.cur * 14);
+    let want: THREE.Vector3, lookAt: THREE.Vector3;
+    if (this.focus) {
+      const back = new THREE.Vector3(this.focus.x - p.x, 0, this.focus.z - p.z).normalize();
+      want = this.focus.clone().sub(back.multiplyScalar(5)).add(out.clone().multiplyScalar(3)).add(new THREE.Vector3(0, 2.5, 0));
+      lookAt = this.focus.clone();
+    } else {
+      want = p.clone().add(out.clone().multiplyScalar(9 + near * 9 + over * 150)).add(new THREE.Vector3(0, 4.5 + near * 8 + over * 48 + (this.cur > 0.9 ? 6 : 0), 0));
+      lookAt = this.cur > 0.96 ? this.summit.clone().add(new THREE.Vector3(0, 1, 0)) : over > 0.4 ? new THREE.Vector3(this.summit.x, 24, this.summit.z) : near > 0.3 ? p.clone() : ahead.clone().add(new THREE.Vector3(0, 1.5, 0));
+    }
+    const ground = this.hAt(want.x, want.z);
+    if (want.y < ground + 2) want.y = ground + 2;
+    this.camPos.lerp(want, 0.045);
+    this.look.lerp(lookAt, 0.05);
+    this.camera.position.copy(this.camPos);
+    this.camera.lookAt(this.look);
+    (this.ground.uniforms.cp.value as THREE.Vector3).copy(this.camPos);
+    this.halo.rotation.y += 0.0007;
+    this.flagCloth.rotation.y = Math.sin(this.clock * 3) * 0.25;
+    this.renderer.render(this.scene, this.camera);
+    this.raf = requestAnimationFrame(this.frame);
+  };
+
+  dispose() {
+    cancelAnimationFrame(this.raf);
+    this.canvas.removeEventListener('click', this.onClick);
+    this.renderer.dispose();
+  }
+}
