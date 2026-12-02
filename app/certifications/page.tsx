@@ -10,13 +10,13 @@ export const metadata: Metadata = {
 
 export default function CertificationsPage() {
   return (
-    <TopicShell eyebrow="Credentials" title="Certifications" intro="Formal and informal courses I have completed while following my curiosity across marketing, science, and technology.">
-      <article className="topicEntry"><span>01</span><div><h2>Claude Certified Architect</h2><p>Anthropic</p><p className="topicNote">Credential focused on designing effective systems and workflows using Claude.</p></div></article>
-      <article className="topicEntry"><span>02</span><div><h2>HubSpot Marketing Certification</h2><p>HubSpot Academy</p><p className="topicNote">Coursework in the principles and tools used to plan, communicate, and measure digital marketing.</p></div></article>
-      <article className="topicEntry"><span>03</span><div><h2>Rat Tickling Certification</h2><p>Purdue University</p><p className="topicNote">Training in a research-backed handling and enrichment technique intended to improve rat welfare.</p></div></article>
-      <article className="topicEntry"><span>04</span><div><h2>Montana Bear Identification Certification</h2><p>Montana Fish, Wildlife &amp; Parks</p><p className="topicNote">Training in distinguishing black bears from grizzly bears using physical features and field observations.</p></div></article>
-      <article className="topicEntry"><span>05</span><div><h2>Unicorn Hunter License</h2><p>License credential</p><p className="topicNote">A novelty credential celebrating curiosity, imagination, and an adventurous approach to exploration.</p></div></article>
-      <article className="topicEntry"><span>06</span><div><h2>Ordained Ministry</h2><p>Ordination credential</p><p className="topicNote">An ordination credential recognizing ministerial standing.</p></div></article>
+    <TopicShell eyebrow="Credentials" title="Certifications" intro="Some of these are serious and some are not. I have tried to be honest about which is which, which is more than most lists of credentials manage.">
+      <article className="topicEntry"><span>01</span><div><h2>Claude Certified Architect</h2><p>Anthropic</p><p className="topicNote">How to design systems and workflows around Claude, and how to tell when it is the wrong tool.</p></div></article>
+      <article className="topicEntry"><span>02</span><div><h2>HubSpot Marketing Certification</h2><p>HubSpot Academy</p><p className="topicNote">The ordinary machinery of marketing: how to plan it, how to say it, and how to measure whether anyone listened.</p></div></article>
+      <article className="topicEntry"><span>03</span><div><h2>Rat Tickling Certification</h2><p>Purdue University</p><p className="topicNote">A real course on a real, studied technique for making laboratory rats less miserable. It sounds like a joke. I took it seriously.</p></div></article>
+      <article className="topicEntry"><span>04</span><div><h2>Montana Bear Identification Certification</h2><p>Montana Fish, Wildlife &amp; Parks</p><p className="topicNote">How to tell a black bear from a grizzly from its build and its features in the field. The kind of knowledge you hope never to need in a hurry.</p></div></article>
+      <article className="topicEntry"><span>05</span><div><h2>Unicorn Hunter License</h2><p>License credential</p><p className="topicNote">A novelty. I have not found a unicorn. I have stopped expecting to, but I keep the licence.</p></div></article>
+      <article className="topicEntry"><span>06</span><div><h2>Ordained Ministry</h2><p>Ordination credential</p><p className="topicNote">An ordination credential. No one has asked me to use it yet.</p></div></article>
     </TopicShell>
   );
 }
