@@ -1,0 +1,294 @@
+/* =====================================================================
+   Chalkboard. The site is a green board written on in chalk: rough
+   handwriting, lines with gaps and crumbs, a wooden frame and tray.
+   The #chalk and #chalk-line SVG filters live in app/layout.tsx.
+   Loaded after globals.css, so these rules win where they overlap.
+   ===================================================================== */
+:root {
+  --board: #2b4236;
+  --board-dark: #1f3129;
+  --chalk: #ecebe2;
+  --chalk-soft: rgba(236, 235, 226, .66);
+  --chalk-faint: rgba(236, 235, 226, .28);
+  --chalk-yellow: #f1dc79;
+  --chalk-pink: #f2a7bd;
+  --chalk-blue: #a9d3ef;
+  --wood: #5a3b22;
+  --wood-dark: #3d2715;
+
+  /* The old tokens, remapped so every existing page turns into chalk. */
+  --ink: var(--chalk);
+  --muted: var(--chalk-soft);
+  --line: var(--chalk-faint);
+  --paper: var(--board);
+  --accent: var(--chalk-yellow);
+}
+
+body {
+  --font-sans: var(--font-hand);
+  --font-mono: var(--font-hand);
+  color: var(--chalk);
+  background-color: var(--board);
+  /* Grain, plus a few big pale smears where the board was wiped. */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .13 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 38% 14% at 22% 18%, rgba(236,235,226,.06), transparent 70%),
+    radial-gradient(ellipse 30% 10% at 78% 46%, rgba(236,235,226,.05), transparent 70%),
+    radial-gradient(ellipse 44% 12% at 40% 78%, rgba(236,235,226,.045), transparent 70%);
+  font-family: var(--font-hand), 'Comic Sans MS', cursive;
+  font-size: 18px;
+  text-shadow: 0 0 1px rgba(236, 235, 226, .35);
+}
+/* Nothing is shouted: no forced capitals or tracked-out labels anywhere. */
+body * { text-transform: none !important; letter-spacing: normal !important; }
+::selection { background: var(--chalk-yellow); color: var(--board-dark); text-shadow: none; }
+.chalkFilters { position: absolute; width: 0; height: 0; overflow: hidden; }
+a:focus-visible { outline: 2px dashed var(--chalk-yellow); outline-offset: 4px; }
+
+/* The top bar is the wooden frame of the board. */
+.identityBar { color: var(--chalk); background: linear-gradient(var(--wood) 0 70%, var(--wood-dark)); box-shadow: 0 3px 8px rgba(0,0,0,.35); }
+.identityName, .identityLinks { font-family: var(--font-hand); font-size: .95rem; font-weight: 700; }
+
+/* ---------- Chalk lettering ---------- */
+.chalkName, .chalkHeading, .chalkSub,
+.hero h1, .aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1, .topicHero h1, .projectStoryHero h1,
+.sectionHead h2, .valuesGrid h2, .musicNote h2, .featuredSong h2, .supportCard h2, .privacyBody h2, .topicEntry h2,
+.publishedBook h2, .topicProjectCard h2, .projectStory h2, .nextProject a, .shelf h3, .playlistCard h3 {
+  font-family: var(--font-chalk), var(--font-hand), cursive;
+  font-weight: 700;
+  line-height: 1.05;
+  filter: url(#chalk);
+}
+.aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1, .topicHero h1, .projectStoryHero h1 { max-width: none; overflow-wrap: normal; }
+.kicker, .sectionHead > p, .storyLabel, .projectStoryHero .eyebrow, .topicEntry > span, .topicProjectCard > span, .playlistNumber, .playlistStatus, .featuredSongLabel, .projectFacts dt, .field label, .consent strong, .privacyMeta {
+  color: var(--chalk-yellow); font-family: var(--font-hand); font-size: 1rem; font-weight: 700;
+}
+p, li, dd { color: var(--chalk); }
+
+/* ---------- Home ---------- */
+.boardNav { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; padding-block: 1.25rem .5rem; }
+.chalkMark { display: grid; place-items: center; width: 3rem; height: 3rem; border: 2.5px solid var(--chalk); border-radius: 52% 48% 55% 45% / 47% 55% 45% 53%; font: 700 1.25rem/1 var(--font-chalk); filter: url(#chalk); }
+.chalkMark:hover { color: var(--chalk-yellow); border-color: var(--chalk-yellow); }
+.boardNavLinks { display: flex; flex-wrap: wrap; gap: .25rem 1.6rem; font-size: 1.15rem; font-weight: 700; }
+.boardNavLinks a { display: inline-flex; align-items: center; min-height: 2.75rem; filter: url(#chalk); }
+.boardNavLinks a:hover { color: var(--chalk-yellow); text-decoration: underline wavy; text-underline-offset: 6px; }
+
+.boardHero { padding-block: clamp(2.5rem, 7vw, 5.5rem) clamp(1.5rem, 4vw, 2.5rem); }
+.chalkName { margin: 0; font-size: clamp(3.4rem, 1.5rem + 9vw, 8.5rem); line-height: .95; transform: rotate(-1.2deg); transform-origin: left; }
+.chalkAside { position: relative; margin: .8rem 0 0 clamp(4rem, 12vw, 9rem); font-size: clamp(1.15rem, 1rem + .7vw, 1.6rem); font-weight: 700; filter: url(#chalk); }
+.chalk-yellow { color: var(--chalk-yellow); }
+.chalk-blue { color: var(--chalk-blue); }
+.chalkAside a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.chalkArrow { position: absolute; right: calc(100% + .3rem); top: -1.9rem; width: clamp(3rem, 8vw, 5.5rem); height: auto; overflow: visible; }
+.chalkArrow path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.chalkCircled { position: relative; display: inline-block; margin-left: .35em; padding: 0 .2em; }
+.chalkCircled::after { content: ''; position: absolute; inset: -.3em -.35em -.2em; border: 2.5px solid currentColor; border-radius: 50% 45% 52% 48% / 55% 50% 50% 45%; transform: rotate(-4deg); }
+.boardIntro { max-width: 36rem; margin: clamp(1.75rem, 4vw, 2.5rem) 0 0; font-size: clamp(1.2rem, 1rem + .6vw, 1.5rem); line-height: 1.45; }
+.boardLinks { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: 1.25rem 0 0; font-size: 1.15rem; font-weight: 700; }
+.boardLinks a { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: underline; text-decoration-color: var(--chalk-yellow); text-decoration-thickness: 2px; text-underline-offset: 6px; filter: url(#chalk); }
+.boardLinks a:hover { color: var(--chalk-yellow); }
+.boardLinksBig { font-size: clamp(1.2rem, 1rem + .8vw, 1.6rem); overflow-wrap: anywhere; }
+
+/* Lines drawn across the board, with crumbs of chalk under them. */
+.chalkRule { position: relative; height: 34px; margin-block: clamp(.75rem, 3vw, 2rem); }
+.chalkRule svg { display: block; width: 100%; height: 14px; overflow: visible; }
+.chalkRule path { fill: none; stroke: var(--rule, var(--chalk)); stroke-width: 3.5; stroke-linecap: round; opacity: .85; filter: url(#chalk-line); }
+.chalkBit { position: absolute; display: block; border-radius: 1px 2px 1px 2px; background: var(--rule, var(--chalk)); opacity: .75; filter: url(#chalk); }
+.chalkRule-yellow { --rule: var(--chalk-yellow); }
+.chalkRule-pink { --rule: var(--chalk-pink); }
+.chalkRule-blue { --rule: var(--chalk-blue); }
+
+.boardSection { padding-block: clamp(1rem, 3vw, 2rem) clamp(2rem, 5vw, 3.5rem); scroll-margin-top: 1rem; }
+.chalkHeading { margin: 0 0 clamp(1.25rem, 3vw, 2rem); font-size: clamp(2.2rem, 1.3rem + 3.5vw, 3.8rem); }
+.chalkCount { color: var(--chalk-yellow); font-size: .6em; }
+.chalkBig { max-width: 18ch; font-size: clamp(2.3rem, 1.2rem + 4vw, 4.4rem); }
+
+/* Project cards: boxes drawn round each one, none quite straight. */
+.chalkCards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: clamp(1.25rem, 3vw, 2.25rem); }
+.chalkCard { position: relative; display: flex; flex-direction: column; gap: .35rem; padding: 1.2rem 1.25rem 1.1rem; color: var(--chalk); transition: transform .2s ease, background-color .2s ease; }
+.chalkCard::before { content: ''; position: absolute; inset: 0; border: 2.5px solid var(--chalk-soft); border-radius: 4px 10px 5px 12px / 10px 4px 12px 5px; filter: url(#chalk-line); pointer-events: none; }
+.chalkCard:nth-child(3n + 1) { transform: rotate(-.6deg); }
+.chalkCard:nth-child(3n + 2) { transform: rotate(.5deg); }
+.chalkCard:nth-child(3n) { transform: rotate(-.2deg); }
+.chalkCard:hover, .chalkCard:focus-visible { transform: rotate(0) translateY(-3px); background: rgba(236, 235, 226, .045); outline: none; }
+.chalkCard:hover::before, .chalkCard:focus-visible::before { border-color: var(--chalk-yellow); }
+.chalkCardNo { color: var(--chalk-yellow); font-weight: 700; filter: url(#chalk); }
+.chalkCard strong { font: 700 1.6rem/1.1 var(--font-chalk); filter: url(#chalk); }
+.chalkCardRole { color: var(--chalk-blue); font-size: .95rem; }
+.chalkCardDesc { margin-top: .25rem; font-size: 1.02rem; line-height: 1.45; }
+.chalkCardFoot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: .5rem 1rem; margin-top: auto; padding-top: 1rem; }
+.chalkTools { color: var(--chalk-soft); font-size: .88rem; line-height: 1.35; }
+.chalkTag { position: relative; padding: .05rem .55rem; color: var(--chalk-pink); font-weight: 700; font-size: .95rem; white-space: nowrap; filter: url(#chalk); }
+.chalkTag::after { content: ''; position: absolute; inset: -.1rem -.1rem; border: 2px solid currentColor; border-radius: 50% / 60%; transform: rotate(-3deg); }
+
+/* Timeline: a chalk line down the left with a dot per entry. */
+.chalkTimeline { position: relative; margin: 0; padding: 0 0 0 2rem; list-style: none; display: grid; gap: 1.1rem; max-width: 42rem; }
+.chalkTimeline::before { content: ''; position: absolute; left: .45rem; top: .4rem; bottom: .4rem; border-left: 3px solid var(--chalk-soft); filter: url(#chalk-line); }
+.chalkTimeline li { position: relative; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 1rem; font-size: 1.15rem; line-height: 1.4; }
+.chalkTimeline li::before { content: ''; position: absolute; left: -1.85rem; top: .45rem; width: .8rem; height: .8rem; border-radius: 50%; background: var(--chalk); filter: url(#chalk); }
+.chalkTimeline li:last-child::before { background: var(--chalk-yellow); }
+.chalkWhen { color: var(--chalk-yellow); font-weight: 700; white-space: nowrap; filter: url(#chalk); }
+
+/* Finished things. */
+.finishedGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: clamp(1.5rem, 5vw, 4rem); }
+.chalkSub { display: flex; align-items: center; gap: .9rem; margin: 0 0 .9rem; font-size: 1.8rem; }
+.chalkSubGap { margin-top: 2rem; }
+.tally { position: relative; display: inline-flex; gap: 5px; align-items: center; height: 1.3rem; }
+.tally i { display: block; width: 3px; height: 1.3rem; border-radius: 2px; background: var(--chalk-yellow); }
+.tally i:nth-child(2) { height: 1.2rem; transform: rotate(3deg); }
+.tally i:nth-child(4) { transform: rotate(-4deg); }
+.tally .tallySlash { position: absolute; left: -4px; top: 50%; width: 34px; height: 3px; transform: rotate(-24deg); }
+.tally .tallyNext { margin-left: 8px; }
+.chalkChecks { margin: 0; padding: 0; list-style: none; display: grid; gap: .45rem; }
+.chalkChecks li { position: relative; padding-left: 1.9rem; font-size: 1.12rem; line-height: 1.4; }
+.chalkChecks li::before { content: '✓'; position: absolute; left: 0; top: -.05rem; color: var(--chalk-pink); font-size: 1.3rem; font-weight: 700; filter: url(#chalk); }
+.chalkChecks li span { color: var(--chalk-soft); font-size: .95rem; }
+.chalkChecks a, .bookNote a, .chalkLink { text-decoration: underline; text-decoration-color: var(--chalk-yellow); text-underline-offset: 4px; }
+.chalkChecks a:hover, .chalkLink:hover { color: var(--chalk-yellow); }
+.chalkLink { display: inline-block; margin-top: 1rem; font-weight: 700; filter: url(#chalk); }
+.bookRow { display: grid; grid-template-columns: minmax(7rem, 10rem) minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+/* The book cover, taped to the board. */
+.taped { position: relative; display: block; margin-top: .6rem; transform: rotate(-2.5deg); transition: transform .2s ease; }
+.taped:hover { transform: rotate(0) scale(1.03); }
+.taped img { display: block; width: 100%; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); }
+.tape { position: absolute; z-index: 1; top: -.55rem; width: 3.4rem; height: 1.15rem; background: rgba(232, 222, 190, .62); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.tapeL { left: -.9rem; transform: rotate(-32deg); }
+.tapeR { right: -.9rem; transform: rotate(28deg); }
+.bookNote { margin: .4rem 0 0; font-size: 1.05rem; line-height: 1.45; }
+.bookNote i { display: block; margin-bottom: .3rem; font: 700 1.25rem/1.15 var(--font-chalk); font-style: normal; filter: url(#chalk); }
+.bookNote .chalkLink { margin-top: .5rem; }
+
+.boardContact { padding-bottom: clamp(3rem, 7vw, 5rem); }
+.boardAboutNote { margin: 2rem 0 0; font-size: 1.15rem; }
+
+/* ---------- The chalk tray along the bottom ---------- */
+.chalkTray { margin-top: 1rem; }
+.trayLedge { position: relative; height: 30px; background: linear-gradient(var(--wood) 0 55%, var(--wood-dark)); box-shadow: 0 -2px 0 rgba(0,0,0,.25), 0 6px 12px rgba(0,0,0,.35); }
+.stick { position: absolute; bottom: 19px; height: 11px; border-radius: 3px 5px 5px 3px; box-shadow: inset 0 -2px 0 rgba(0,0,0,.12); }
+.stickWhite { left: 12%; width: 64px; background: #f1efe6; transform: rotate(-2deg); }
+.stickYellow { left: calc(12% + 80px); width: 50px; background: var(--chalk-yellow); transform: rotate(3deg); }
+.stickStub { left: calc(12% + 146px); width: 18px; background: #f1efe6; }
+.stickPink { left: 58%; width: 56px; background: var(--chalk-pink); transform: rotate(-1deg); }
+.eraser { position: absolute; right: 12%; bottom: 19px; width: 96px; height: 30px; border-radius: 3px; background: linear-gradient(#8a5d36 0 55%, #2b2b2b 55%); box-shadow: 0 3px 6px rgba(0,0,0,.3); }
+.trayLinks { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.5rem; padding-block: 1.1rem 2rem; color: var(--chalk-soft); font-size: 1rem; }
+.trayLinks span:last-child { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.trayLinks a:hover { color: var(--chalk-yellow); }
+
+/* ---------- Inner pages ---------- */
+.aboutPage, .privacyPage, .contactPage, .contactPage .nav, .projectPage, .topicPage, .musicPage, .supportPage { background: transparent; }
+.about, .aboutValues, .musicNote, .supportCard { background: rgba(0, 0, 0, .12); }
+.nav { border-bottom: 0; }
+.wordmark { font-family: var(--font-chalk); }
+.navLinks { font-size: 1.1rem; font-weight: 700; color: var(--chalk); }
+.navLinks a:hover { color: var(--chalk-yellow); }
+.returnButton, .projectReadMore, .topicProjectCard > a {
+  position: relative; border: 0; border-radius: 0; background: none; color: var(--chalk); font-family: var(--font-hand); font-size: 1rem; font-weight: 700;
+}
+.returnButton::before, .projectReadMore::before, .topicProjectCard > a::before { content: ''; position: absolute; inset: 0; border: 2px solid currentColor; border-radius: 6px 12px 7px 13px / 12px 6px 13px 7px; filter: url(#chalk-line); }
+.returnButton:hover, .projectReadMore:hover, .topicProjectCard > a:hover { color: var(--chalk-yellow); background: none; border: 0; }
+.topicHero, .projectStoryHero { position: relative; }
+.topicHero > p:last-child, .projectStoryLead { font-family: var(--font-hand); }
+.featuredSong { background: var(--board-dark); color: var(--chalk); }
+.featuredSongMark { color: var(--chalk-pink); filter: url(#chalk); }
+.contactForm { background: rgba(0, 0, 0, .12); border: 2px solid var(--chalk-soft); }
+.field input, .field textarea { color: var(--chalk); border-bottom-color: var(--chalk-soft); font-family: var(--font-hand); font-size: 1.1rem; }
+.field input:focus, .field textarea:focus { border-color: var(--chalk-yellow); }
+.submitButton, .appleMusicLink { border: 2px solid var(--chalk); border-radius: 8px 14px 9px 15px / 14px 8px 15px 9px; background: transparent; color: var(--chalk); font-family: var(--font-hand); font-size: 1.1rem; }
+.submitButton:hover, .appleMusicLink:hover { background: rgba(236, 235, 226, .08); color: var(--chalk-yellow); border-color: var(--chalk-yellow); }
+.coffeeButton { color: var(--board-dark); background: var(--chalk-yellow); text-shadow: none; border-radius: 8px 14px 9px 15px / 14px 8px 15px 9px; }
+.formStatus, .privacyNote a, .contactAlternatives a, .emailLink, .textLink, .privacyBody a { color: var(--chalk-yellow); }
+.projectFacts, .projectFacts div { background: transparent; }
+.projectFacts { border: 2px solid var(--chalk-soft); }
+.publishedBook img { border: 0; box-shadow: 0 6px 14px rgba(0,0,0,.35); transform: rotate(-2deg); }
+.storySource { color: var(--chalk-yellow); }
+.footer { color: var(--chalk-soft); border-top: 2px dashed var(--chalk-faint); font-family: var(--font-hand); font-size: .95rem; }
+.footer a:hover { color: var(--chalk-yellow); }
+
+/* ---------- The intro blocks use the chalk lettering too ---------- */
+.titleGlyph { font-family: var(--font-chalk), var(--font-hand), sans-serif; font-weight: 700; text-shadow: none; }
+.titleHint, .titleSkip { font-family: var(--font-hand); font-size: 1rem; }
+.titleGate { text-shadow: none; }
+
+@media (max-width: 36rem) {
+  body { font-size: 17px; }
+  .chalkAside { margin-left: 0; margin-top: 2.6rem; }
+  .chalkArrow { right: auto; left: 30%; top: -2.6rem; transform: rotate(10deg); width: 3rem; }
+  .chalkTimeline li { grid-template-columns: minmax(0, 1fr); gap: .1rem; }
+  .bookRow { grid-template-columns: 7rem minmax(0, 1fr); }
+  .eraser { right: 6%; width: 74px; }
+  .stickPink { left: 50%; }
+}
+
+/* Below the tray is the frame, not more board. */
+.chalkTray { background: var(--wood-dark); }
+.trayLinks { color: rgba(236, 235, 226, .75); }
+
+/* The old stylesheet hard-codes dark grey text in a few places; on the
+   board that disappears, so write it in chalk instead. */
+.aboutCopy > p, .aboutIntro p, .contactIntro > p:not(.kicker), .intro, .musicHeroBottom p,
+.privacyBody p, .privacyBody li, .valuesGrid div > p, .featuredSong p, .supportIntro > p:not(.kicker),
+.supportCard > p:not(.kicker), .topicHero > p:last-child, .projectStory section > div > p, .projectStory li { color: var(--chalk); }
+.featuredSongLabel { color: var(--chalk-yellow); }
+.shelf p, .educationEntry p, .playlistCard p, .project p, .consent small, .privacyNote, .privacyHero > p:not(.kicker) { color: var(--chalk-soft); }
+
+/* =====================================================================
+   Second pass, matched to a real classroom board: a brighter green with
+   hazy eraser swipes, thick strokes, and texture from the chalk filters
+   (grain, ragged edges, dust) rather than from the font.
+   ===================================================================== */
+:root {
+  --board: #2c6e47;
+  --board-dark: #22583a;
+  --chalk: #f1f0e9;
+  --chalk-soft: rgba(241, 240, 233, .72);
+  --chalk-faint: rgba(241, 240, 233, .3);
+}
+body {
+  --font-chalk: var(--font-hand);
+  text-shadow: none;
+  background-color: var(--board);
+  background-image:
+    /* fine grain of the board surface */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .11 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    /* long pale swipes left by an eraser */
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Cfilter id='h'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0018 .011' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .34 0 0 0 -.13'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23h)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 45% 18% at 18% 22%, rgba(241,240,233,.07), transparent 70%),
+    radial-gradient(ellipse 35% 14% at 82% 55%, rgba(241,240,233,.06), transparent 70%),
+    radial-gradient(ellipse 50% 16% at 45% 85%, rgba(241,240,233,.05), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.18));
+}
+
+/* Headings in bold handwriting; the filter supplies the chalk. */
+.chalkName, .chalkHeading, .chalkSub, .chalkCard strong, .bookNote i, .chalkMark,
+.hero h1, .aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1, .topicHero h1, .projectStoryHero h1,
+.sectionHead h2, .valuesGrid h2, .musicNote h2, .featuredSong h2, .supportCard h2, .privacyBody h2, .topicEntry h2,
+.publishedBook h2, .topicProjectCard h2, .projectStory h2, .nextProject a, .shelf h3, .playlistCard h3, .titleGlyph {
+  font-family: var(--font-hand), cursive;
+  font-weight: 700;
+}
+.chalkName { line-height: 1.05; }
+
+/* Running text gets the gentler chalk filter. */
+.boardIntro, .chalkCardDesc, .chalkCardRole, .chalkTools, .chalkTimeline li > span:last-child, .chalkChecks li, .bookNote, .trayLinks,
+.aboutIntro p, .aboutCopy > p, .valuesGrid div > p, .shelf p, .topicHero > p:last-child, .projectStoryLead, .projectStory section > div > p,
+.projectStory li, .topicEntry p, .contactIntro > p:not(.kicker), .musicHeroBottom p, .playlistCard p, .privacyBody p, .privacyBody li,
+.supportIntro > p:not(.kicker), .supportCard > p:not(.kicker), .topicProjectCard p, .projectFacts dd, .navLinks a, .identityBar a, .identityName {
+  filter: url(#chalk-text);
+}
+/* Already inside filtered text: don't chalk them twice. */
+.bookNote i, .bookNote .chalkLink { filter: none; }
+
+/* Thicker strokes, the width of a stick of chalk. */
+.chalkCard::before { border-width: 4px; border-color: rgba(241, 240, 233, .82); }
+.chalkRule path { stroke-width: 5.5; opacity: .9; }
+.chalkBit { opacity: .85; }
+.chalkTimeline::before { border-left-width: 4.5px; }
+.chalkTimeline li::before { width: .9rem; height: .9rem; }
+.chalkMark { border-width: 3.5px; }
+.chalkTag::after { border-width: 3px; }
+.chalkCircled::after { border-width: 3.5px; }
+.chalkArrow path { stroke-width: 4; }
+.tally i { width: 4px; }
+.tally .tallySlash { height: 4px; }
+.returnButton::before, .projectReadMore::before, .topicProjectCard > a::before { border-width: 3px; }
+.boardLinks a, .chalkChecks a, .bookNote a, .chalkLink { text-decoration-thickness: 3px; }
