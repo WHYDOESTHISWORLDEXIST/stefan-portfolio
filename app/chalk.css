@@ -29,12 +29,6 @@ body {
   --font-mono: var(--font-hand);
   color: var(--chalk);
   background-color: var(--board);
-  /* Grain, plus a few big pale smears where the board was wiped. */
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .13 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse 38% 14% at 22% 18%, rgba(236,235,226,.06), transparent 70%),
-    radial-gradient(ellipse 30% 10% at 78% 46%, rgba(236,235,226,.05), transparent 70%),
-    radial-gradient(ellipse 44% 12% at 40% 78%, rgba(236,235,226,.045), transparent 70%);
   font-family: var(--font-hand), 'Comic Sans MS', cursive;
   font-size: 18px;
   text-shadow: 0 0 1px rgba(236, 235, 226, .35);
@@ -233,8 +227,8 @@ p, li, dd { color: var(--chalk); }
 
 /* =====================================================================
    Second pass, matched to a real classroom board: a brighter green with
-   hazy eraser swipes, thick strokes, and texture from the chalk filters
-   (grain, ragged edges, dust) rather than from the font.
+   a fine grain, thick strokes, and texture from the chalk filters
+   (crisp grain and ragged edges) rather than from the font.
    ===================================================================== */
 :root {
   --board: #2c6e47;
@@ -247,15 +241,10 @@ body {
   --font-chalk: var(--font-hand);
   text-shadow: none;
   background-color: var(--board);
-  background-image:
-    /* fine grain of the board surface */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .11 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
-    /* long pale swipes left by an eraser */
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Cfilter id='h'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0018 .011' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .34 0 0 0 -.13'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23h)'/%3E%3C/svg%3E"),
-    radial-gradient(ellipse 45% 18% at 18% 22%, rgba(241,240,233,.07), transparent 70%),
-    radial-gradient(ellipse 35% 14% at 82% 55%, rgba(241,240,233,.06), transparent 70%),
-    radial-gradient(ellipse 50% 16% at 45% 85%, rgba(241,240,233,.05), transparent 70%),
-    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0,0,0,.18));
+  /* Only a fine, even grain: small enough that its tile never shows, and
+     no large smears or haze to repeat into visible blocks. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .1 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
 }
 
 /* Headings in bold handwriting; the filter supplies the chalk. */
@@ -310,3 +299,14 @@ body {
 .storyPhoto { margin: 0; }
 .storyPhoto:nth-child(even) { transform: rotate(1.8deg); }
 .storyPhoto figcaption { margin-top: .7rem; color: var(--chalk-soft); font-size: 1rem; filter: url(#chalk-text); }
+
+/* Easier reading: brighter chalk, slightly larger running text. */
+:root {
+  --chalk: #f6f5f0;
+  --chalk-soft: rgba(246, 245, 240, .84);
+}
+body { font-size: 19px; }
+.boardIntro { font-size: clamp(1.25rem, 1.05rem + .6vw, 1.55rem); }
+.chalkCardDesc, .chalkChecks li, .chalkTimeline li, .bookNote { font-size: 1.12rem; }
+.chalkCardRole { color: #bfe0f5; }
+.chalkTools { color: var(--chalk-soft); font-size: .95rem; }
