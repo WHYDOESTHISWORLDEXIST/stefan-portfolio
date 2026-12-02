@@ -1,0 +1,215 @@
+/* =====================================================================
+   Drawing set. The whole site is drawn like an engineering drawing:
+   drafting paper with a faint grid, black ink, and one red for markups.
+   Loaded after globals.css, so these rules win where they overlap.
+   ===================================================================== */
+:root {
+  --ink: #161616;
+  --muted: #5d5b55;
+  --line: rgba(22, 22, 22, .22);
+  --paper: #f2f0e8;
+  --paper-deep: #e9e6db;
+  --accent: #c33b2c; /* redline markup */
+  --grid-minor: rgba(40, 70, 110, .055);
+  --grid-major: rgba(40, 70, 110, .1);
+}
+body {
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-minor) 1px, transparent 1px);
+  background-size: 80px 80px, 80px 80px, 16px 16px, 16px 16px;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+::selection { background: var(--ink); color: var(--paper); }
+.identityBar { background: var(--ink); color: var(--paper); }
+.identityName { font-family: var(--font-sans); font-stretch: 75%; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+
+/* Inner pages sit on the paper instead of white panels. */
+.aboutPage, .privacyPage, .contactPage, .contactPage .nav, .projectPage, .topicPage { background: transparent; }
+.about, .aboutValues, .musicNote, .supportCard { background: var(--paper-deep); }
+.contactForm { background: var(--paper); border: 2px solid var(--ink); }
+.featuredSong { background: var(--ink); }
+.featuredSongMark { color: var(--accent); }
+.nav { border-bottom: 2px solid var(--ink); }
+
+/* Headings everywhere: narrow, upright, uppercase lettering. */
+.wordmark, .hero h1, .aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1,
+.topicHero h1, .projectStoryHero h1 {
+  font-family: var(--font-sans); font-stretch: 66%; font-weight: 800; text-transform: uppercase; letter-spacing: 0; line-height: .92;
+}
+.sectionHead h2, .project h3, .shelf h3, .educationEntry h3, .valuesGrid h2, .musicNote h2, .contact h2,
+.featuredSong h2, .playlistCard h3, .supportCard h2, .privacyBody h2, .topicEntry h2, .publishedBook h2,
+.topicProjectCard h2, .projectStory h2, .nextProject a {
+  font-family: var(--font-sans); font-stretch: 72%; font-weight: 700; text-transform: uppercase; letter-spacing: 0; line-height: 1;
+}
+.kicker, .sectionHead > p, .storyLabel, .projectStoryHero .eyebrow, .topicEntry > span, .topicProjectCard > span {
+  color: var(--accent); font-family: var(--font-mono); font-weight: 500; letter-spacing: .08em;
+}
+.returnButton { border: 1.5px solid var(--ink); border-radius: 0; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .06em; font-weight: 500; }
+.returnButton:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.submitButton, .appleMusicLink, .coffeeButton { border-radius: 0; }
+.projectFacts, .projectFacts div { background: transparent; }
+.projectFacts { border: 1.5px solid var(--ink); }
+.shelfList, .educationList, .projectList, .playlistGrid { border-top-width: 2px; }
+
+/* Topic and project pages get the same double frame as the home sheets. */
+.topicHero, .projectStoryHero { margin-top: 2rem; padding-inline: clamp(1.25rem, 4vw, 3rem); border: 2px solid var(--ink); outline: 1px solid var(--ink); outline-offset: -10px; }
+
+/* ---------- Home: navigation ---------- */
+.drawingNav { display: flex; align-items: center; justify-content: space-between; gap: 1rem 2rem; flex-wrap: wrap; padding-block: 1.1rem; }
+.drawingMark { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 2px solid var(--ink); font: 800 1.05rem/1 var(--font-sans); font-stretch: 70%; letter-spacing: .02em; }
+.drawingMark:hover { background: var(--ink); color: var(--paper); }
+.drawingNavLinks { display: flex; flex-wrap: wrap; gap: .25rem 1.75rem; font: 500 .78rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
+.drawingNavLinks a { display: inline-flex; align-items: center; min-height: 2.75rem; border-bottom: 1.5px solid transparent; }
+.drawingNavLinks a:hover { border-bottom-color: var(--accent); color: var(--accent); }
+
+/* ---------- The sheet frame ---------- */
+.sheets { display: grid; gap: clamp(2rem, 5vw, 4rem); padding-bottom: clamp(3rem, 6vw, 5rem); }
+.sheet { --zone: 1.6rem; position: relative; padding: var(--zone); border: 2px solid var(--ink); background: rgba(242, 240, 232, .72); scroll-margin-top: 1rem; }
+.sheetInner { position: relative; border: 1px solid var(--ink); padding: clamp(1.25rem, 4vw, 3rem); }
+.sheetZones { position: absolute; display: grid; font: 500 .66rem var(--font-mono); color: var(--muted); }
+.sheetZones span { display: grid; place-items: center; }
+.sheetZonesTop, .sheetZonesBottom { left: var(--zone); right: var(--zone); height: var(--zone); grid-template-columns: repeat(6, 1fr); }
+.sheetZonesTop { top: 0; }
+.sheetZonesBottom { bottom: 0; }
+.sheetZonesTop span + span, .sheetZonesBottom span + span { border-left: 1px solid var(--ink); }
+.sheetZonesLeft, .sheetZonesRight { top: var(--zone); bottom: var(--zone); width: var(--zone); grid-template-rows: repeat(4, 1fr); }
+.sheetZonesLeft { left: 0; }
+.sheetZonesRight { right: 0; }
+.sheetZonesLeft span + span, .sheetZonesRight span + span { border-top: 1px solid var(--ink); }
+.sheetLabel { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 clamp(1.5rem, 4vw, 2.5rem); padding-bottom: .6rem; border-bottom: 1px solid var(--ink); font: 500 .7rem var(--font-mono); text-transform: uppercase; letter-spacing: .1em; }
+.sheetLabel span:last-child { color: var(--accent); }
+
+/* ---------- Sheet 1: general arrangement ---------- */
+.heroDrawing { position: relative; padding-top: 3.2rem; --name-size: clamp(64px, 15.5vw, 210px); }
+/* A dimension line over the name: extension lines at both ends, arrowheads, text in the middle. */
+.heroName .dim { position: absolute; left: 0; right: 0; bottom: calc(100% + .5rem); display: block; width: auto; height: 2.3rem; font-size: 1rem; line-height: 1; }
+.dim::before { content: ''; position: absolute; left: 0; right: 0; top: .9rem; border-top: 1px solid var(--ink); }
+.dim::after { content: ''; position: absolute; inset: 0 0 -.9rem; border-inline: 1px solid var(--ink); }
+.dimArrow { position: absolute; top: .9rem; width: 0; height: 0; border-block: 4px solid transparent; transform: translateY(-50%); }
+.dimArrowL { left: 1px; border-right: 11px solid var(--ink); }
+.dimArrowR { right: 1px; border-left: 11px solid var(--ink); }
+.dim em { position: absolute; left: 50%; top: .9rem; transform: translate(-50%, -50%); padding: 0 .6rem; background: var(--paper); white-space: nowrap; font: 500 .72rem var(--font-mono); font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
+.dim b { font-weight: 500; }
+.dimShort { display: none; }
+.heroName { margin: 0; font: 800 var(--name-size)/.84 var(--font-sans); font-stretch: 62%; text-transform: uppercase; letter-spacing: -.005em; }
+.heroName span { position: relative; display: block; width: max-content; max-width: 100%; }
+.balloon { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1.5px solid var(--ink); border-radius: 50%; background: var(--paper); font: 600 .75rem/1 var(--font-mono); font-style: normal; letter-spacing: 0; vertical-align: middle; }
+.heroBalloon { position: absolute; left: calc(100% + 2.4rem); top: 18%; }
+.heroBalloon::before { content: ''; position: absolute; right: 100%; top: 50%; width: 2.6rem; border-top: 1px solid var(--ink); transform-origin: right center; transform: rotate(-22deg); }
+.heroLower { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: end; margin-top: clamp(2rem, 6vw, 4rem); }
+.notes h2 { margin: 0 0 .9rem; font: 700 1rem/1 var(--font-sans); font-stretch: 75%; letter-spacing: .06em; text-transform: uppercase; text-decoration: underline; text-underline-offset: 4px; }
+.notes ol { list-style: decimal; display: grid; gap: .6rem; margin: 0; padding-left: 1.6rem; font: 400 .95rem/1.45 var(--font-sans); font-stretch: 88%; text-transform: uppercase; letter-spacing: .02em; }
+.notes li::marker { font-family: var(--font-mono); font-size: .85em; }
+.notes li .balloon { width: 1.25rem; height: 1.25rem; margin: -.15rem .45rem 0 0; font-size: .62rem; }
+.notes a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.titleBlock { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 2px solid var(--ink); background: var(--paper); }
+.tbCell { min-width: 0; padding: .55rem .7rem .65rem; border-right: 1px solid var(--ink); border-bottom: 1px solid var(--ink); font: 500 .85rem/1.25 var(--font-mono); }
+.tbCell:nth-child(5) { border-right: 0; }
+.tbCell span { display: block; margin-bottom: .2rem; color: var(--muted); font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; }
+.tbCell strong { font: 700 1.2rem/1.1 var(--font-sans); font-stretch: 75%; text-transform: uppercase; }
+.tbWide { grid-column: 1 / -1; border-right: 0; }
+.tbLinks { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; border-bottom: 0; }
+.tbLinks a { display: inline-flex; align-items: center; min-height: 2.25rem; border-bottom: 1.5px solid var(--ink); text-transform: uppercase; letter-spacing: .06em; }
+.tbLinks a:hover { color: var(--accent); border-color: var(--accent); }
+.stamp { position: absolute; right: -.4rem; top: -1.7rem; padding: .3rem .7rem; border: 2.5px solid var(--accent); color: var(--accent); font: 700 .95rem/1 var(--font-sans); font-stretch: 70%; letter-spacing: .16em; text-transform: uppercase; transform: rotate(-7deg); opacity: .85; mix-blend-mode: multiply; pointer-events: none; }
+.drawingIndex { margin-top: clamp(2rem, 5vw, 3rem); }
+.drawingIndex h2, .tableTitle { margin: 0 0 .7rem; font: 700 1rem/1 var(--font-sans); font-stretch: 75%; letter-spacing: .06em; text-transform: uppercase; }
+.tableTitle span { color: var(--muted); font: 500 .8rem var(--font-mono); }
+
+/* ---------- Tables: index, parts list, certifications, revisions ---------- */
+.dataTable { border: 2px solid var(--ink); background: var(--paper); }
+.dtRow { display: grid; border-top: 1px solid var(--ink); color: inherit; }
+.dtRow:first-child { border-top: 0; }
+.dtRow > span { min-width: 0; padding: .7rem .8rem; border-left: 1px solid var(--ink); font: 400 .92rem/1.4 var(--font-sans); font-stretch: 92%; }
+.dtRow > span:first-child { border-left: 0; font-family: var(--font-mono); font-size: .82rem; }
+.dtHead > span { padding-block: .45rem; background: var(--paper-deep); color: var(--muted); font: 500 .66rem/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .1em; }
+a.dtRow { transition: background-color .12s, color .12s; }
+a.dtRow:hover, a.dtRow:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+a.dtRow:hover > span, a.dtRow:focus-visible > span { border-color: rgba(242, 240, 232, .35); color: inherit; }
+a.dtRow:hover em, a.dtRow:focus-visible em { color: inherit; }
+.indexTable .dtRow { grid-template-columns: 4.5rem minmax(0, 1fr) 4.5rem; }
+.indexTable .dtRow > span:last-child { font-family: var(--font-mono); text-align: right; }
+.partsTable .dtRow { grid-template-columns: 4rem minmax(0, 2.4fr) minmax(0, 1.1fr) 7.5rem; }
+.partsTable .dtRow:not(.dtHead) > span { padding-block: 1rem 1.1rem; }
+.ptDesc strong { display: block; font: 700 1.35rem/1.05 var(--font-sans); font-stretch: 72%; text-transform: uppercase; }
+.ptDesc em { display: block; margin: .25rem 0 .45rem; color: var(--muted); font: 500 .7rem/1.3 var(--font-mono); font-style: normal; text-transform: uppercase; letter-spacing: .06em; }
+.dtRow > .ptTools { font: 400 .74rem/1.4 var(--font-mono); text-transform: uppercase; letter-spacing: .03em; }
+.dtRow > .ptStatus { color: var(--accent); font: 600 .74rem/1.3 var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.sheetHead { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 1rem 3rem; margin-bottom: 1.5rem; }
+.sheetHead h2, .contactTitle { margin: 0; font: 800 clamp(2.4rem, 1.2rem + 5vw, 5rem)/.9 var(--font-sans); font-stretch: 64%; text-transform: uppercase; }
+.sheetHead p { max-width: 24rem; margin: 0; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+
+/* ---------- Sheet 3: certifications, websites, the book ---------- */
+.recordsGrid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(12rem, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
+.recordsGrid .tableTitle:not(:first-child) { margin-top: 2.25rem; }
+.certTable .dtRow { grid-template-columns: 3.5rem minmax(0, 1.3fr) minmax(0, 1fr); }
+.certTable .dtRow > span:last-child { color: var(--muted); font-size: .85rem; }
+.sheetLink { display: inline-block; margin-top: .9rem; border-bottom: 1.5px solid currentColor; font: 500 .78rem var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.sheetLink:hover { color: var(--accent); }
+/* "Detail A": an enlarged view circled in a dashed outline, as on a drawing. */
+.detailView { position: relative; display: grid; gap: 1rem; padding: 2.2rem 1.2rem 1.2rem; border: 1.5px dashed var(--ink); border-radius: 50% 50% 6px 6px / 14% 14% 6px 6px; }
+.detailTag { position: absolute; top: -.7rem; left: 50%; transform: translateX(-50%); padding: 0 .6rem; background: var(--paper); white-space: nowrap; font: 600 .7rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
+.detailView img { width: min(100%, 15rem); margin-inline: auto; border: 1.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); transition: transform .2s, box-shadow .2s; }
+.detailView:hover img { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--accent); }
+.detailCaption { display: grid; gap: .35rem; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.detailCaption strong { color: var(--ink); font: 700 1.15rem/1.05 var(--font-sans); font-stretch: 75%; text-transform: uppercase; }
+
+/* ---------- Sheet 4: revisions and general notes ---------- */
+.notesGrid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 4rem); align-items: start; }
+.revTable .dtRow { grid-template-columns: 4rem 5.75rem minmax(0, 1fr); }
+.revTable .dtRow > span:nth-child(2) { font-family: var(--font-mono); font-size: .8rem; }
+.revTable .dtRow:last-child > span:first-child { color: var(--accent); font-weight: 600; }
+.generalNotes i { font-style: normal; text-decoration: underline dotted; text-underline-offset: 3px; }
+
+/* ---------- Sheet 5: approvals ---------- */
+.contactTitle { max-width: 14ch; margin-bottom: clamp(1.5rem, 4vw, 2.5rem); }
+.approvals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); border: 2px solid var(--ink); }
+.approvalBox { display: grid; align-content: space-between; gap: 1.6rem; min-height: 7.5rem; padding: .7rem .9rem 1rem; border-right: 1px solid var(--ink); font: 500 .95rem/1.3 var(--font-mono); overflow-wrap: anywhere; transition: background-color .12s, color .12s; }
+.approvalBox:last-child { border-right: 0; }
+.approvalBox span { color: var(--muted); font-size: .64rem; text-transform: uppercase; letter-spacing: .12em; }
+.approvalBox:hover, .approvalBox:focus-visible { background: var(--ink); color: var(--paper); outline: none; }
+.approvalBox:hover span, .approvalBox:focus-visible span { color: inherit; }
+
+/* ---------- Footer ---------- */
+.drawingFooter { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem 1.5rem; padding-block: 1.25rem 2.25rem; color: var(--muted); font: 500 .7rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; }
+.drawingFooter div { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+.drawingFooter a:hover { color: var(--accent); }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 56rem) {
+  .heroLower, .recordsGrid, .notesGrid { grid-template-columns: minmax(0, 1fr); }
+  .partsTable .dtRow { grid-template-columns: 3rem minmax(0, 1fr) 6.5rem; }
+  .partsTable .ptTools { display: none; }
+  .detailView { max-width: 22rem; }
+}
+@media (max-width: 36rem) {
+  .sheet { --zone: .9rem; }
+  .sheetZones { display: none; }
+  .heroBalloon { display: none; }
+  .notes li .balloon { display: none; }
+  .indexTable .dtRow { grid-template-columns: 2.75rem minmax(0, 1fr) 3rem; }
+  .sheetInner { padding: 1.1rem; }
+  .dimLong { display: none; }
+  .dimShort { display: inline; }
+  .partsTable .dtHead { display: none; }
+  .partsTable .dtRow { grid-template-columns: 2.6rem minmax(0, 1fr); }
+  .partsTable .ptStatus { grid-column: 2; padding-top: .5rem; border-top: 1px dashed var(--line); }
+  .titleBlock { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tbCell:nth-child(3), .tbCell:nth-child(5) { border-right: 0; }
+  .certTable .dtRow, .revTable .dtRow { grid-template-columns: 2.6rem minmax(0, 1fr); }
+  .certTable .dtRow > span:last-child, .revTable .dtRow > span:last-child { grid-column: 2; border-top: 1px dashed var(--line); }
+  .revTable .dtRow > span:nth-child(2) { grid-row: 1; grid-column: 2; }
+  .revTable .dtHead { display: none; }
+  .approvalBox { border-right: 0; border-bottom: 1px solid var(--ink); }
+  .approvalBox:last-child { border-bottom: 0; }
+}
+
+/* Inner pages: headings never break mid-word, nav matches the home page. */
+.topicHero h1, .projectStoryHero h1, .aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1 { max-width: none; overflow-wrap: normal; }
+.navLinks { font: 500 .74rem var(--font-mono); text-transform: uppercase; letter-spacing: .08em; color: var(--ink); }
+.navLinks a:hover { color: var(--accent); text-decoration: none; }
+.footer { border-top: 2px solid var(--ink); }

@@ -1,37 +1,37 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono, Bodoni_Moda } from 'next/font/google';
+import { Archivo, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
+import './drawing.css';
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+// Archivo's width axis gives the narrow, upright lettering of a technical
+// drawing; Plex Mono is for data, labels and tables.
+const sans = Archivo({
+  variable: '--font-sans',
   subsets: ['latin'],
+  axes: ['wdth'],
+  display: 'swap',
 });
 
-const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
+const mono = IBM_Plex_Mono({
+  variable: '--font-mono',
   subsets: ['latin'],
-});
-
-const serifHeading = Bodoni_Moda({
-  variable: '--font-editorial',
-  subsets: ['latin'],
-  weight: '500',
+  weight: ['400', '500', '600'],
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'Stefan — Developer & Creative Builder',
-  description: 'Personal portfolio of Stefan, an aspiring developer building thoughtful and useful digital experiences.',
+  title: 'Stefan Cutler — engineering student, Olin College',
+  description: 'Robot arms, tolerance stacks, a DECA study app and other things Stefan Cutler is building.',
   metadataBase: new URL('https://stefan-portfolio.stefan-cutler.workers.dev'),
   openGraph: {
-    title: 'Stefan — Developer & Creative Builder',
-    description: 'Developer in progress.',
+    title: 'Stefan Cutler',
+    description: 'Engineering student at Olin College. Robot arms, tolerance stacks and other things in progress.',
     images: ['/og.png'],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Stefan — Developer & Creative Builder',
-    description: 'Developer in progress.',
+    title: 'Stefan Cutler',
+    description: 'Engineering student at Olin College. Robot arms, tolerance stacks and other things in progress.',
     images: ['/og.png'],
   },
 };
@@ -44,7 +44,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${serifHeading.variable} antialiased`}
+        className={`${sans.variable} ${mono.variable} antialiased`}
       >
         <aside className="identityBar" aria-label="Stefan Cutler contact links">
           <div className="shell identityBarInner">
