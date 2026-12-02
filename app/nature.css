@@ -1,0 +1,201 @@
+/* =====================================================================
+   Nature. Pine, moss and fern greens, bark brown, birch-paper cream and a
+   sunlit amber. Panels are soft bubbles rather than boxes. Loaded after
+   globals.css: it remaps the old tokens so every existing page follows.
+   ===================================================================== */
+:root {
+  --pine: #1f3b2c;
+  --pine-deep: #142a1f;
+  --moss: #5b7a3a;
+  --fern: #8fb36a;
+  --lichen: #dfe8c4;
+  --bark: #6b4a2f;
+  --birch: #f6f1e4;
+  --birch-deep: #ece4cf;
+  --amber: #e3a33b;
+  --ink: var(--pine);
+  --muted: #5f6b52;
+  --line: rgba(31, 59, 44, .16);
+  --paper: var(--birch);
+  --paper-deep: var(--birch-deep);
+  --accent: var(--moss);
+  --bar-gap: 12px;
+  --bar-h: 50px;
+  --bubble: 26px;
+}
+body {
+  --font-sans: var(--font-text);
+  --font-mono: var(--font-text);
+  margin: 0;
+  padding-top: calc(var(--bar-h) + var(--bar-gap) * 2);
+  background: var(--birch);
+  color: var(--ink);
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 17.5px;
+  font-variant-numeric: tabular-nums;
+}
+::selection { background: var(--fern); color: var(--pine-deep); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; border-radius: 12px; }
+
+/* ---------- Links bar: a floating pill, on every page ---------- */
+.linksBar {
+  position: fixed; top: var(--bar-gap); left: 50%; transform: translateX(-50%); z-index: 900;
+  width: min(980px, calc(100% - 24px)); height: var(--bar-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0 8px 0 22px; border-radius: 999px;
+  background: rgba(31, 59, 44, .78); color: var(--birch);
+  backdrop-filter: blur(12px) saturate(1.3); -webkit-backdrop-filter: blur(12px) saturate(1.3);
+  box-shadow: 0 8px 24px rgba(20, 42, 31, .25), inset 0 1px 0 rgba(255, 255, 255, .12);
+}
+.linksName { font: 400 1.1rem/1 var(--font-head), Georgia, serif; color: inherit; }
+.linksNav { display: flex; align-items: center; gap: 4px; }
+.linksNav a { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; padding: 0 .95rem; border-radius: 999px; color: inherit; font-size: .92rem; font-weight: 700; transition: background-color .2s, color .2s; }
+.linksNav a:hover { background: var(--fern); color: var(--pine-deep); }
+.linksNav svg { display: none; }
+@media (max-width: 620px) {
+  .linksBar { padding-left: 16px; }
+  .linksNav a { padding: 0 .65rem; }
+  .linksNav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .linksNav svg { display: block; width: 20px; height: 20px; }
+}
+
+/* ---------- Type ---------- */
+h1, h2, h3,
+.hero h1, .aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1, .topicHero h1, .projectStoryHero h1,
+.sectionHead h2, .valuesGrid h2, .musicNote h2, .featuredSong h2, .supportCard h2, .privacyBody h2, .topicEntry h2,
+.publishedBook h2, .topicProjectCard h2, .projectStory h2, .nextProject a, .shelf h3, .playlistCard h3, .project h3, .educationEntry h3 {
+  font-family: var(--font-head), Georgia, serif; font-weight: 400; letter-spacing: -.005em; text-transform: none; color: var(--pine);
+}
+.aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1, .topicHero h1, .projectStoryHero h1 { line-height: 1.05; max-width: 18ch; overflow-wrap: normal; }
+.kicker, .sectionHead > p, .storyLabel, .projectStoryHero .eyebrow, .topicEntry > span, .topicProjectCard > span, .playlistNumber, .playlistStatus, .featuredSongLabel, .projectFacts dt, .field label, .consent strong, .privacyMeta {
+  display: inline-block; width: max-content; max-width: 100%; padding: .25rem .75rem; border-radius: 999px;
+  background: var(--lichen); color: var(--moss); font: 800 .76rem/1.3 var(--font-text); letter-spacing: .04em; text-transform: uppercase;
+}
+
+/* ---------- Shared pieces on inner pages ---------- */
+.siteMark { display: grid; place-items: center; width: 2.7rem; height: 2.7rem; border-radius: 50%; background: var(--pine); color: var(--birch); font: 400 .95rem/1 var(--font-head), serif; }
+.siteMark:hover { background: var(--moss); }
+.nav { border-bottom: 0; }
+.navLinks { font-weight: 700; color: var(--pine); }
+.navLinks a { padding: 0 .4rem; border-radius: 999px; }
+.navLinks a:hover { color: var(--moss); }
+.returnButton, .projectReadMore, .topicProjectCard > a {
+  border: 0; border-radius: 999px; background: var(--lichen); color: var(--pine); font-weight: 800; text-transform: none; letter-spacing: 0;
+}
+.returnButton:hover, .projectReadMore:hover, .topicProjectCard > a:hover { background: var(--moss); color: var(--birch); }
+.about, .aboutValues, .musicNote { background: var(--birch-deep); }
+.supportCard, .contactForm, .projectFacts, .topicProjectCard {
+  background: #fffdf7; border: 0; border-radius: var(--bubble);
+  box-shadow: 0 10px 30px rgba(31, 59, 44, .1), 0 1px 0 rgba(255, 255, 255, .8) inset;
+}
+.projectFacts div { background: transparent; }
+.topicProjectGrid { gap: 1.25rem; }
+.topicProjectCard, .topicProjectCard:nth-child(even) { border-right: 0; border-bottom: 0; }
+.shelf, .educationEntry, .topicEntry, .playlistCard, .project { border-color: var(--line); }
+.field input, .field textarea { color: var(--ink); font-family: var(--font-text); font-size: 1.05rem; border-bottom-color: var(--fern); }
+.field input:focus, .field textarea:focus { border-color: var(--moss); }
+.submitButton, .appleMusicLink, .coffeeButton { border-radius: 999px; background: var(--pine); color: var(--birch); font-weight: 800; }
+.submitButton:hover, .appleMusicLink:hover { background: var(--moss); }
+.coffeeButton { background: var(--amber); color: var(--pine-deep); }
+.featuredSong { background: var(--pine); border-radius: var(--bubble); }
+.featuredSong h2 { color: var(--birch); }
+.featuredSongMark { color: var(--amber); }
+.formStatus, .privacyNote a, .contactAlternatives a, .emailLink, .textLink, .privacyBody a, .storySource { color: var(--moss); }
+.publishedBook img { border: 0; border-radius: 14px; box-shadow: 0 10px 26px rgba(31, 59, 44, .2); }
+.footer { border-top: 1px dashed var(--line); color: var(--muted); }
+.footer a:hover { color: var(--moss); }
+.storyPhotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem; }
+.storyPhoto { margin: 0; }
+.storyPhoto img { border-radius: var(--bubble); }
+.storyPhoto figcaption { margin-top: .6rem; color: var(--muted); font-size: .95rem; }
+.tape { display: none; }
+
+/* The intro blocks keep their own look but take the heading face. */
+.titleGlyph { font-family: var(--font-head), Georgia, serif; font-weight: 400; }
+.titleHint, .titleSkip { font-family: var(--font-text); }
+
+/* ---------- Home: the climb ---------- */
+.home { background: var(--birch); }
+.climbTrack { position: relative; margin-top: calc((var(--bar-h) + var(--bar-gap) * 2) * -1); }
+.climbStage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #b9cfe0; }
+.climbCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.climbLoading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--birch); font: 700 1.05rem var(--font-text); text-shadow: 0 1px 6px rgba(0, 0, 0, .6); background: linear-gradient(rgba(20, 42, 31, .4), rgba(20, 42, 31, .4)), url(/climb/map.png) center / cover; animation: climbPulse 2.4s ease-in-out infinite alternate; }
+@keyframes climbPulse { from { background-size: auto, 110%; } to { background-size: auto, 118%; } }
+@media (prefers-reduced-motion: reduce) { .climbLoading { animation: none; } }
+
+/* Soft bubble surfaces over the scene: birch cream, blurred, with a fern rim. */
+.climbAlt, .climbMap, .climbCard, .climbSteps {
+  background: rgba(246, 241, 228, .86);
+  backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  box-shadow: 0 12px 34px rgba(20, 42, 31, .28), inset 0 0 0 2px rgba(143, 179, 106, .45), inset 0 2px 0 rgba(255, 255, 255, .7);
+}
+.climbHud { position: absolute; top: calc(var(--bar-h) + var(--bar-gap) * 2 + 8px); left: clamp(12px, 2.5vw, 28px); display: grid; gap: 12px; justify-items: center; }
+.climbAlt { padding: 6px 14px; border-radius: 999px; color: var(--pine); font: 800 .92rem var(--font-text); }
+.climbMap { position: relative; width: 132px; height: 132px; padding: 6px; border-radius: 50%; overflow: hidden; }
+.climbMap img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.climbDot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--amber); border: 2px solid var(--pine-deep); box-shadow: 0 0 0 4px rgba(227, 163, 59, .35); transition: left .15s linear, top .15s linear; }
+.climbCard {
+  position: absolute; right: clamp(14px, 3vw, 34px); bottom: clamp(18px, 4vh, 36px); width: min(420px, calc(100% - 28px));
+  max-height: calc(100% - var(--bar-h) - 210px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--fern) transparent;
+  padding: 1.3rem 1.45rem 1.35rem; border-radius: 32px 32px 32px 10px; color: var(--pine);
+  animation: bubbleIn .45s cubic-bezier(.2, .9, .3, 1.25);
+}
+/* The tucked-in lower-left corner makes the card read as a speech bubble from the trail. */
+@keyframes bubbleIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .climbCard { animation: none; } }
+.climbCard h2 { margin: .45rem 0 .5rem; font-size: clamp(1.4rem, 1.15rem + 1vw, 1.85rem); line-height: 1.1; }
+.climbCard p { margin: 0 0 .6rem; line-height: 1.5; color: #34482f; }
+.climbKicker { display: inline-block; margin: 0; padding: .22rem .7rem; border-radius: 999px; background: var(--lichen); color: var(--moss); font: 800 .72rem var(--font-text); letter-spacing: .05em; text-transform: uppercase; }
+.climbRole { color: var(--muted); font-size: .95rem; }
+.climbItems { margin: .5rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .45rem; }
+.climbItems button {
+  padding: .55rem 1rem; border: 0; border-radius: 999px; background: #fffdf7; color: var(--pine);
+  font: 700 .95rem var(--font-text); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(91, 122, 58, .35);
+  transition: background-color .2s, color .2s, transform .2s;
+}
+.climbItems button:hover { background: var(--moss); color: var(--birch); transform: translateY(-1px); }
+.climbActions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.climbButton { display: inline-flex; align-items: center; min-height: 42px; padding: 0 1.15rem; border: 0; border-radius: 999px; background: var(--pine); color: var(--birch); font: 800 .93rem var(--font-text); cursor: pointer; }
+.climbButton:hover { background: var(--moss); }
+.climbGhost { background: var(--lichen); color: var(--pine); }
+.climbGhost:hover { background: var(--fern); color: var(--pine-deep); }
+.climbSteps { position: absolute; left: clamp(12px, 2.5vw, 28px); bottom: clamp(18px, 4vh, 36px); display: flex; align-items: center; gap: .5rem; padding: 6px; border-radius: 999px; color: var(--pine); font: 800 .88rem var(--font-text); }
+.climbSteps button { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--pine); color: var(--birch); font-size: 1.05rem; cursor: pointer; }
+.climbSteps button:hover { background: var(--moss); }
+.climbSteps button:disabled { background: var(--lichen); color: var(--muted); cursor: default; }
+@media (max-width: 700px) {
+  .climbMap { width: 92px; height: 92px; padding: 4px; }
+  .climbCard { left: 14px; right: 14px; width: auto; bottom: 84px; max-height: 46vh; border-radius: 26px 26px 26px 10px; }
+}
+
+/* ---------- Home: the plain-text tree (fallback, and always for screen readers) ---------- */
+.trieList { background: var(--birch); padding: clamp(3rem, 7vw, 5rem) 0; }
+.climb-3d .trieList { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
+.trieListInner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 3.5rem); align-items: start; }
+.trieListHead { grid-column: 1 / -1; }
+.trieListHead h1 { margin: .6rem 0 .6rem; font-size: clamp(2.6rem, 1.6rem + 4vw, 4.4rem); line-height: 1; }
+.trieIntro { max-width: 40rem; color: var(--muted); font-size: 1.15rem; line-height: 1.5; }
+.trieMap { grid-column: 2; grid-row: 2; width: 100%; height: auto; border-radius: 50%; box-shadow: 0 14px 36px rgba(31, 59, 44, .25), 0 0 0 8px var(--lichen); }
+.trieStops { grid-column: 1; grid-row: 2; margin: 0; padding: 0; list-style: none; display: grid; gap: 1rem; }
+.trieStops > li { padding: 1.1rem 1.3rem; border-radius: var(--bubble); background: #fffdf7; box-shadow: 0 8px 24px rgba(31, 59, 44, .08); }
+.trieStops h2 { margin: 0 0 .4rem; font-size: 1.35rem; }
+.trieStops ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; line-height: 1.45; }
+.trieStops ul span { color: var(--muted); }
+.trieStops a { color: var(--moss); font-weight: 800; }
+.trieRole { color: var(--muted); }
+@media (max-width: 800px) {
+  .trieListInner { grid-template-columns: minmax(0, 1fr); }
+  .trieMap, .trieStops { grid-column: 1; grid-row: auto; }
+  .trieMap { width: min(100%, 360px); justify-self: center; }
+}
+
+/* ---------- Home: contact ---------- */
+.homeContact { padding: clamp(3rem, 7vw, 5rem) 0; }
+.home .homeContact, .home .footer { position: relative; }
+.homeContact h2 { margin: 0 0 .6rem; font-size: clamp(1.9rem, 1.3rem + 2.5vw, 3rem); line-height: 1.08; max-width: 22ch; }
+.homeContact p { color: var(--muted); font-size: 1.1rem; }
+.homeContactLinks { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.4rem; }
+.homeContactLinks a { display: inline-flex; align-items: center; min-height: 46px; padding: 0 1.25rem; border-radius: 999px; background: var(--lichen); color: var(--pine); font-weight: 800; transition: background-color .2s, color .2s; }
+.homeContactLinks a:first-child { background: var(--pine); color: var(--birch); }
+.homeContactLinks a:hover { background: var(--moss); color: var(--birch); }
+.home .footer { background: var(--birch); padding-inline: clamp(16px, 3vw, 32px); width: auto; }

@@ -1,13 +1,12 @@
 import type { Metadata } from 'next';
-import { Fraunces, Source_Sans_3, JetBrains_Mono } from 'next/font/google';
+import { Young_Serif, Nunito } from 'next/font/google';
 import './globals.css';
-import './alpine.css';
+import './nature.css';
 
-// Fraunces for headings, Source Sans 3 for reading, JetBrains Mono for figures
-// such as the altitude readout.
-const head = Fraunces({ variable: '--font-head', subsets: ['latin'], display: 'swap' });
-const text = Source_Sans_3({ variable: '--font-text', subsets: ['latin'], display: 'swap' });
-const num = JetBrains_Mono({ variable: '--font-num', subsets: ['latin'], weight: ['400', '500'], display: 'swap' });
+// Young Serif for headings: warm and a little hand-cut. Nunito for everything
+// else: rounded letterforms that suit the bubble panels.
+const head = Young_Serif({ variable: '--font-head', subsets: ['latin'], weight: '400', display: 'swap' });
+const text = Nunito({ variable: '--font-text', subsets: ['latin'], display: 'swap' });
 
 // Small outline icons for the links bar on narrow screens.
 const icon = (d: string) => (
@@ -45,7 +44,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${head.variable} ${text.variable} ${num.variable} antialiased`}
+        className={`${head.variable} ${text.variable} antialiased`}
       >
         {/* Always visible, on every page: who this is, and how to reach him. */}
         <header className="linksBar">
