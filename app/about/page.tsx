@@ -11,12 +11,12 @@ const shelves = [
   },
   {
     number: '02',
-    title: 'Books I’m reading',
+    title: 'The book I’m reading',
     note: 'Animal Farm by George Orwell',
   },
   {
     number: '03',
-    title: 'Books I recommend',
+    title: 'Books I’d press on anyone',
     note: '1984 · Rich Dad Poor Dad',
   },
   {
@@ -36,12 +36,12 @@ export default function AboutPage() {
 
       <header className="aboutHero shell">
         <p className="kicker">About me</p>
-        <h1>I like figuring out how things work.</h1>
+        <h1>I have to know how things work, even when it does me no good.</h1>
         <div className="aboutIntro">
-          <p>I&apos;m Stefan, a developer who is still early in the journey and serious about learning. I&apos;m drawn to projects that mix software, engineering, and practical problem-solving.</p>
-          <p>This page is the less formal side of my portfolio—a running record of what I&apos;m playing, reading, recommending, and learning right now.</p>
+          <p>I&apos;m Stefan. I study engineering at Olin. I have a habit, perhaps a weakness, of taking a thing apart until I understand it, and then finding I can&apos;t put the question down either.</p>
+          <p>This is the informal page: what I am reading, playing and learning at the moment. It changes. I would worry about myself if it didn&apos;t.</p>
         </div>
-        <a className="jumpLink" href="#currently">See what I&apos;m into ↓</a>
+        <a className="jumpLink" href="#currently">What has my attention ↓</a>
       </header>
 
       <section className="currently shell" id="currently">
@@ -61,9 +61,9 @@ export default function AboutPage() {
         <div className="shell valuesGrid">
           <p className="kicker">02 / The short version</p>
           <div>
-            <h2>Curious by default.</h2>
-            <p>I learn best by making something real, testing it, and improving it. That might mean building a website, thinking through a robotic arm, or reading until a complicated subject starts to feel understandable.</p>
-            <a className="textLink" href="/#projects">See my current projects ↗</a>
+            <h2>I learn by making the mistake myself.</h2>
+            <p>Reading about a thing is not the same as building it. So I build it badly, find out why it is bad, and build it again. It is slow, and it is humbling, and it is the only method that has ever worked for me. Sometimes the thing is a website, sometimes a robotic arm, sometimes just a hard subject I read about until it stops frightening me.</p>
+            <a className="textLink" href="/#projects">See what I’m building →</a>
           </div>
         </div>
       </section>

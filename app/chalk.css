@@ -292,3 +292,21 @@ body {
 .tally .tallySlash { height: 4px; }
 .returnButton::before, .projectReadMore::before, .topicProjectCard > a::before { border-width: 3px; }
 .boardLinks a, .chalkChecks a, .bookNote a, .chalkLink { text-decoration-thickness: 3px; }
+
+/* Finished builds: a taped photo beside each, once photos exist. */
+.sectionNote { max-width: 38rem; margin: -.75rem 0 1.75rem; color: var(--chalk-soft); font-size: 1.1rem; line-height: 1.45; filter: url(#chalk-text); }
+.builtList { display: grid; gap: clamp(1.5rem, 4vw, 2.5rem); }
+.builtItem { display: grid; grid-template-columns: minmax(10rem, 20rem) minmax(0, 1fr); gap: clamp(1.25rem, 4vw, 2.5rem); align-items: center; color: var(--chalk); }
+.builtItemNoPhoto { grid-template-columns: minmax(0, 1fr); max-width: 40rem; }
+.builtItem:nth-child(even) .builtPhoto { transform: rotate(2deg); }
+.builtItem:hover .builtText strong { color: var(--chalk-yellow); }
+.builtText { display: grid; gap: .45rem; justify-items: start; }
+.builtText strong { font: 700 clamp(1.6rem, 1.2rem + 1.4vw, 2.3rem)/1.1 var(--font-hand); filter: url(#chalk); }
+.builtText .chalkTag { margin-top: .5rem; }
+@media (max-width: 36rem) { .builtItem { grid-template-columns: minmax(0, 1fr); } }
+
+/* Photos on a project page, taped to the board. */
+.storyPhotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 2rem; }
+.storyPhoto { margin: 0; }
+.storyPhoto:nth-child(even) { transform: rotate(1.8deg); }
+.storyPhoto figcaption { margin-top: .7rem; color: var(--chalk-soft); font-size: 1rem; filter: url(#chalk-text); }

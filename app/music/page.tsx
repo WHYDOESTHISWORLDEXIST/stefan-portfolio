@@ -6,10 +6,10 @@ export const metadata = {
 const appleMusicUrl = 'https://music.apple.com/us/playlist/netty-demon/pl.u-KVXBk1JuZqWrjB1';
 
 const playlists = [
-  { number: '01', title: 'Current playlist', description: 'Netty Demon — my current rotation on Apple Music.', status: 'Listen on Apple Music ↗', href: appleMusicUrl },
-  { number: '02', title: 'Focus & coding', description: 'Music for building, reading, and getting work done.', status: 'Playlist coming soon' },
-  { number: '03', title: 'Late night', description: 'A quieter soundtrack for the end of the day.', status: 'Playlist coming soon' },
-  { number: '04', title: 'All-time favorites', description: 'Albums and songs that have stayed with me.', status: 'Recommendations coming soon' },
+  { number: '01', title: 'Current playlist', description: 'Netty Demon. The one I actually play.', status: 'Listen on Apple Music ↗', href: appleMusicUrl },
+  { number: '02', title: 'Focus & coding', description: 'For building and reading, when I need the noise in my own head turned down.', status: 'Playlist coming soon' },
+  { number: '03', title: 'Late night', description: 'Quieter. For the end of the day, when there is nothing left to prove.', status: 'Playlist coming soon' },
+  { number: '04', title: 'All-time favorites', description: 'The songs that stayed when everything else got skipped.', status: 'Recommendations coming soon' },
 ];
 
 export default function MusicPage() {
@@ -24,7 +24,7 @@ export default function MusicPage() {
         <p className="kicker">Music</p>
         <h1>What I&apos;m listening to.</h1>
         <div className="musicHeroBottom">
-          <p>A place for the tracks, albums, and playlists that have my attention. I&apos;ll keep this page updated as my listening changes.</p>
+          <p>Whatever is playing while I work. I&apos;ll keep it up to date, more or less honestly. A playlist says more about a person than they would like, so read it kindly.</p>
           {appleMusicUrl ? (
             <a className="appleMusicLink" href={appleMusicUrl} target="_blank" rel="noreferrer">Open my current playlist ↗</a>
           ) : (
@@ -68,7 +68,7 @@ export default function MusicPage() {
       <section className="musicNote">
         <div className="shell musicNoteInner">
           <p className="kicker">03 / Still listening</p>
-          <h2>This page will grow one song at a time.</h2>
+          <h2>One song at a time. There is no hurry.</h2>
         </div>
       </section>
 

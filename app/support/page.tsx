@@ -13,14 +13,14 @@ export default function SupportPage() {
       <section className="supportLayout shell">
         <header className="supportIntro">
           <p className="kicker">Support my work</p>
-          <h1>A little fuel for<br />{' '}the next idea.</h1>
-          <p>If you enjoy what I&apos;m making or writing, you can support me on Buy Me a Coffee. No pressure—thanks for taking a look around.</p>
+          <h1>Coffee, if you&apos;re offering.</h1>
+          <p>If something here was useful to you, you can buy me a coffee. You owe me nothing, and I will keep building either way. I might just be more awake while I do it.</p>
           <a className="textLink" href="/#projects">See what I&apos;m working on ↗</a>
         </header>
         <div className="supportCard">
           <p className="kicker">Thanks for being here</p>
           <h2>Buy me a coffee.</h2>
-          <p>A small way to say you like the work and want to see more.</p>
+          <p>A small way of saying: keep going. I will hear it.</p>
           <a className="coffeeButton" href="https://buymeacoffee.com/StefanCutler" target="_blank" rel="noopener noreferrer">Support on Buy Me a Coffee ↗</a>
           <p className="supportNote">Opens in a new tab. Any payment is handled on Buy Me a Coffee, not on this website.</p>
         </div>

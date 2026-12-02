@@ -15,8 +15,8 @@ export default function ContactPage() {
       <section className="contactLayout shell">
         <div className="contactIntro">
           <p className="kicker">Contact</p>
-          <h1>Let&apos;s talk.</h1>
-          <p>Have a project, question, or idea? Send me a note. The updates option is completely optional.</p>
+          <h1>Write to me.</h1>
+          <p>A question, a project, or an argument with something on this site. I read everything. The updates box is optional, and I won&apos;t think less of you either way.</p>
           <div className="contactAlternatives"><a href="mailto:stefan.cutler@gmail.com">stefan.cutler@gmail.com ↗</a><a href="https://www.linkedin.com/in/stefan-cutler-9015223b3" target="_blank" rel="noreferrer">LinkedIn ↗</a></div>
         </div>
         <ContactForm />
