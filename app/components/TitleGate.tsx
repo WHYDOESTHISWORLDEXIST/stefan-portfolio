@@ -2,30 +2,38 @@
 
 /*
  * The title screen. The letters of my name hang on strings over a black
- * screen. Each letter takes three clicks: the first two crack it, the third
- * cuts its string and it falls. Every landing shakes the screen and lengthens
- * a crack in the ground. When the last letter lands, the quake splits the
- * screen in two and the halves slide away to show the site underneath.
+ * screen. Each letter takes three clicks: the first two crack it and loosen
+ * its string, the third cuts the string and it falls. Everything after that
+ * is real rigid-body physics (Matter.js): letters swing, tumble, knock into
+ * each other and pile up wherever they come to rest. Nothing is snapped or
+ * straightened by hand.
+ *
+ * Every hard landing shakes the screen and lengthens a crack in the ground.
+ * Once every letter is down and has settled, the ground itself quakes, the
+ * floor gives way, and the screen splits along the crack to show the site.
  *
  * Once seen, the intro stays away for the rest of the browser session.
  * Visiting /?intro plays it again.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Matter from 'matter-js';
 
 const WORDS = ['STEFAN', 'CUTLER'];
 const HITS_TO_DROP = 3;
-const GRAVITY = 2800; // px per second squared
 const STORAGE_KEY = 'stefan-intro-seen';
+const STEP_MS = 1000 / 120; // fixed physics step, so results don't depend on frame rate
+const GROUND_RATIO = 0.86; // ground line, as a share of screen height
 
 // Each word with its letters numbered across the whole name.
 const ROWS = WORDS.map((word, w) => {
   const start = WORDS.slice(0, w).join('').length;
   return { word, letters: word.split('').map((ch, c) => ({ ch, i: start + c })) };
 });
+const TOTAL = WORDS.join('').length;
 
-// A random number between -spread/2 and spread/2.
-const jitter = (spread: number) => (Math.random() - 0.5) * spread;
+// -1 or 1, at random.
+const randomSide = () => (Math.random() < 0.5 ? -1 : 1);
 
 const introAlreadySeen = () => document.documentElement.classList.contains('intro-seen');
 
@@ -33,22 +41,15 @@ type Phase = 'play' | 'quake' | 'split';
 
 type Letter = {
   el: HTMLButtonElement;
+  body: Matter.Body;
+  string: Matter.Constraint | null;
+  line: SVGLineElement | null;
   hits: number;
-  state: 'hang' | 'fall' | 'rest' | 'gone';
-  landedOrder: number;
-  // Natural layout box, measured from offsets (unaffected by transforms).
-  left: number;
-  top: number;
-  w: number;
-  h: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  rot: number;
-  vr: number;
-  restRot: number;
-  bounced: boolean;
+  touchedDown: boolean; // has hit the ground or the pile since being cut
+  // Centre of the button in its normal page layout. The physics body's
+  // position is drawn as an offset from this.
+  homeX: number;
+  homeY: number;
 };
 
 // Seeded random so the crack shape is stable within one visit.
@@ -69,8 +70,6 @@ function makeCrack(groundY: number): [number, number][] {
     pts.push([x, y]);
     x = Math.min(570, Math.max(430, x + (rand() - 0.5) * 70));
   }
-  // Make sure a point sits exactly on the ground line so both halves of the
-  // crack grow out from where the letters land.
   const i = pts.findIndex(([, y]) => y >= groundY);
   if (i > 0) pts.splice(i, 0, [pts[i - 1][0], groundY]);
   pts[pts.length - 1][1] = 1000;
@@ -79,6 +78,18 @@ function makeCrack(groundY: number): [number, number][] {
 
 const toPath = (pts: [number, number][]) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
 
+// Centre of an element relative to the stage, from layout offsets
+// (which ignore transforms, so this is always the untouched position).
+function homeCentre(el: HTMLElement, stage: HTMLElement) {
+  let x = 0;
+  let y = 0;
+  for (let node: HTMLElement | null = el; node && node !== stage; node = node.offsetParent as HTMLElement | null) {
+    x += node.offsetLeft;
+    y += node.offsetTop;
+  }
+  return { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2, w: el.offsetWidth, h: el.offsetHeight };
+}
+
 export default function TitleGate() {
   const [visible, setVisible] = useState(true);
   const [phase, setPhase] = useState<Phase>('play');
@@ -86,43 +97,52 @@ export default function TitleGate() {
   const [hintGone, setHintGone] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const groundRef = useRef<HTMLDivElement>(null);
+  const stringsRef = useRef<SVGSVGElement>(null);
   const crackUpRef = useRef<SVGPathElement>(null);
   const crackDownRef = useRef<SVGPathElement>(null);
   const lettersRef = useRef<Letter[]>([]);
+  const engineRef = useRef<Matter.Engine | null>(null);
+  const groundRef = useRef<Matter.Body | null>(null);
+  const wallsRef = useRef<Matter.Body[]>([]);
   const phaseRef = useRef<Phase>('play');
   const shakeRef = useRef(0);
-  const quakeUntilRef = useRef(0);
-  const landedRef = useRef(0);
   const progressRef = useRef(0);
-  const floorRef = useRef(0);
-  const reducedRef = useRef(false);
   const finishingRef = useRef(false);
 
-  const total = WORDS.join('').length;
-
   const setCrackProgress = useCallback((p: number) => {
-    progressRef.current = p;
+    progressRef.current = Math.max(progressRef.current, p);
+    const q = progressRef.current;
     // The lower crack opens first, then the upper one races up the screen.
-    const down = Math.min(1, p * 2.2);
-    const up = Math.max(0, Math.min(1, (p - 0.3) / 0.7));
+    const down = Math.min(1, q * 2.2);
+    const up = Math.max(0, Math.min(1, (q - 0.3) / 0.7));
     if (crackDownRef.current) crackDownRef.current.style.strokeDashoffset = String(1 - down);
     if (crackUpRef.current) crackUpRef.current.style.strokeDashoffset = String(1 - up);
   }, []);
 
+  // The floor gives way: everything falls into the gap and the halves part.
   const finish = useCallback(() => {
     if (finishingRef.current) return;
     finishingRef.current = true;
     phaseRef.current = 'split';
     setPhase('split');
     setCrackProgress(1);
-    // Everything still on screen falls into the gap.
-    for (const l of lettersRef.current) {
-      l.state = 'gone';
-      l.vy = -150 - Math.random() * 250;
-      l.vx = (l.left + l.w / 2 < window.innerWidth / 2 ? -1 : 1) * (80 + Math.random() * 160);
-      l.vr = (Math.random() - 0.5) * 400;
-      l.el.classList.add('isCut');
+    const engine = engineRef.current;
+    if (engine) {
+      if (groundRef.current) Matter.Composite.remove(engine.world, groundRef.current);
+      for (const wall of wallsRef.current) Matter.Composite.remove(engine.world, wall);
+      const mid = window.innerWidth / 2;
+      for (const l of lettersRef.current) {
+        if (l.string) {
+          Matter.Composite.remove(engine.world, l.string);
+          l.string = null;
+          l.line?.remove();
+          l.el.classList.add('isCut');
+        }
+        Matter.Sleeping.set(l.body, false);
+        const away = l.body.position.x < mid ? -1 : 1;
+        Matter.Body.setVelocity(l.body, { x: l.body.velocity.x + away * (1.5 + Math.random() * 2), y: l.body.velocity.y - 2 - Math.random() * 3 });
+        Matter.Body.setAngularVelocity(l.body, l.body.angularVelocity + (Math.random() - 0.5) * 0.15);
+      }
     }
     try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch { /* storage blocked */ }
     window.setTimeout(() => {
@@ -131,139 +151,200 @@ export default function TitleGate() {
     }, 1500);
   }, [setCrackProgress]);
 
-  // Measure letters, build the crack, run the physics loop.
   useEffect(() => {
     // Returning visitors: the page script already hid the intro with CSS.
     if (!visible || introAlreadySeen()) return;
     const stage = stageRef.current;
-    const ground = groundRef.current;
-    if (!stage || !ground) return;
-    reducedRef.current = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stringsSvg = stringsRef.current;
+    if (!stage || !stringsSvg) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    const { Engine, Bodies, Body, Composite, Constraint, Events } = Matter;
+    const engine = Engine.create({ enableSleeping: true, positionIterations: 10, velocityIterations: 8 });
+    engine.gravity.y = 1.15;
+    engineRef.current = engine;
+
+    let W = stage.offsetWidth;
+    let H = stage.offsetHeight;
+    let groundY = H * GROUND_RATIO;
+
+    // Ground and side walls. The ground is thick so nothing tunnels through it.
+    const ground = Bodies.rectangle(W / 2, groundY + 200, W * 3, 400, { isStatic: true, friction: 0.9, label: 'ground' });
+    const wallL = Bodies.rectangle(-100, H / 2, 200, H * 4, { isStatic: true, label: 'wall' });
+    const wallR = Bodies.rectangle(W + 100, H / 2, 200, H * 4, { isStatic: true, label: 'wall' });
+    groundRef.current = ground;
+    wallsRef.current = [wallL, wallR];
+    Composite.add(engine.world, [ground, wallL, wallR]);
+
+    // One body and one string per letter, built from where CSS laid it out.
+    const svgNS = 'http://www.w3.org/2000/svg';
     const buttons = Array.from(stage.querySelectorAll<HTMLButtonElement>('.titleLetter'));
-    lettersRef.current = buttons.map((el) => ({
-      el, hits: 0, state: 'hang', landedOrder: -1,
-      left: 0, top: 0, w: 0, h: 0,
-      x: 0, y: 0, vx: 0, vy: 0, rot: 0, vr: 0, restRot: 0, bounced: false,
-    }));
-
-    const measure = () => {
-      floorRef.current = ground.offsetTop;
-      for (const l of lettersRef.current) {
-        // Offsets are relative to the nearest positioned parent; walk up to the stage.
-        let left = 0;
-        let top = 0;
-        for (let node: HTMLElement | null = l.el; node && node !== stage; node = node.offsetParent as HTMLElement | null) {
-          left += node.offsetLeft;
-          top += node.offsetTop;
-        }
-        l.left = left;
-        l.top = top;
-        l.w = l.el.offsetWidth;
-        l.h = l.el.offsetHeight;
-      }
-      // Re-seat letters that had already landed, in the order they landed.
-      const rested = lettersRef.current.filter((l) => l.state === 'rest').sort((a, b) => a.landedOrder - b.landedOrder);
-      for (const l of rested) l.y = floorFor(l, -Infinity).floor - l.h - l.top;
-    };
-
-    // What is under this letter: the ground, or the top of a letter below it.
-    // Only letters whose top is at or below the letter's previous bottom count,
-    // so a letter never jumps up onto one it has already passed. A letter that
-    // is still moving is returned as the carrier, and the one above rides on it.
-    const floorFor = (l: Letter, prevBottom: number) => {
-      let floor = floorRef.current;
-      let carrier: Letter | null = null;
-      const a0 = l.left + l.x + 4;
-      const a1 = l.left + l.x + l.w - 4;
-      for (const o of lettersRef.current) {
-        if (o === l || (o.state !== 'rest' && o.state !== 'fall')) continue;
-        if (l.state === 'rest' && (o.state !== 'rest' || o.landedOrder > l.landedOrder)) continue;
-        const b0 = o.left + o.x;
-        const b1 = b0 + o.w;
-        if (a1 <= b0 || a0 >= b1) continue;
-        const t = o.top + o.y;
-        // A moving letter may have risen a little this frame, so allow more slack.
-        if (t < prevBottom - (o.state === 'fall' ? o.h * 0.5 : 2)) continue;
-        if (t < floor) {
-          floor = t;
-          carrier = o.state === 'fall' ? o : null;
-        }
-      }
-      return { floor, carrier };
-    };
-
-    measure();
-    const groundY = (floorRef.current / stage.offsetHeight) * 1000;
-    const pts = makeCrack(groundY);
-    const split = pts.findIndex(([, y]) => y === groundY);
-    const upPts = pts.slice(0, split + 1).reverse();
-    const downPts = pts.slice(split);
-    const poly = pts.map(([x, y]) => `${(x / 10).toFixed(2)}% ${(y / 10).toFixed(2)}%`);
-    setCrack({
-      up: toPath(upPts),
-      down: toPath(downPts),
-      left: `polygon(0 0, ${poly.map((p) => p.replace(/^([\d.]+)%/, (_, n) => `${(Number(n) + 0.4).toFixed(2)}%`)).join(', ')}, 0 100%)`,
-      right: `polygon(100% 0, ${poly.join(', ')}, 100% 100%)`,
+    lettersRef.current = buttons.map((el) => {
+      const home = homeCentre(el, stage);
+      const body = Bodies.rectangle(home.x, home.y, home.w, home.h, {
+        chamfer: { radius: 3 },
+        density: 0.004,
+        friction: 0.7,
+        frictionStatic: 0.9,
+        frictionAir: 0.012,
+        restitution: 0.12,
+        sleepThreshold: 50,
+        label: 'letter',
+      });
+      // A tiny push so the hanging letters drift instead of sitting dead still.
+      Body.setAngularVelocity(body, (Math.random() - 0.5) * 0.004);
+      const top = home.y - home.h / 2;
+      const string = Constraint.create({
+        pointA: { x: home.x, y: -20 },
+        bodyB: body,
+        pointB: { x: 0, y: -home.h / 2 },
+        length: top + 20,
+        stiffness: 0.9,
+        damping: 0.02,
+      });
+      const line = document.createElementNS(svgNS, 'line');
+      stringsSvg.appendChild(line);
+      Composite.add(engine.world, [body, string]);
+      return { el, body, string, line, hits: 0, touchedDown: false, homeX: home.x, homeY: home.y };
     });
 
-    const onResize = () => measure();
+    const byBody = new Map(lettersRef.current.map((l) => [l.body.id, l]));
+
+    // The crack, sized to the ground line.
+    const crackPts = makeCrack(GROUND_RATIO * 1000);
+    const split = crackPts.findIndex(([, y]) => y === GROUND_RATIO * 1000);
+    const poly = crackPts.map(([x, y]) => [(x / 10).toFixed(2), (y / 10).toFixed(2)]);
+    setCrack({
+      up: toPath(crackPts.slice(0, split + 1).reverse()),
+      down: toPath(crackPts.slice(split)),
+      left: `polygon(0 0, ${poly.map(([x, y]) => `${(Number(x) + 0.4).toFixed(2)}% ${y}%`).join(', ')}, 0 100%)`,
+      right: `polygon(100% 0, ${poly.map(([x, y]) => `${x}% ${y}%`).join(', ')}, 100% 100%)`,
+    });
+
+    const spawnDust = (cx: number, cy: number, n: number) => {
+      for (let i = 0; i < n; i++) {
+        const d = document.createElement('span');
+        d.className = 'titleDust';
+        const size = 3 + Math.random() * 6;
+        d.style.left = `${cx + (Math.random() - 0.5) * 40}px`;
+        d.style.top = `${cy - size}px`;
+        d.style.width = d.style.height = `${size}px`;
+        d.style.setProperty('--dx', `${(Math.random() - 0.5) * 200}px`);
+        d.style.setProperty('--dy', `${-25 - Math.random() * 80}px`);
+        d.addEventListener('animationend', () => d.remove());
+        stage.appendChild(d);
+      }
+    };
+
+    // Impacts: shake by how hard things actually hit.
+    let landedCount = 0;
+    Events.on(engine, 'collisionStart', (event) => {
+      for (const pair of event.pairs) {
+        const a = pair.bodyA;
+        const b = pair.bodyB;
+        const rel = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
+        const la = byBody.get(a.id);
+        const lb = byBody.get(b.id);
+        // A cut letter counts as down once it hits the ground or a letter already down.
+        for (const [l, other] of [[la, b], [lb, a]] as const) {
+          if (!l || l.string || l.touchedDown || phaseRef.current === 'split') continue;
+          const otherLetter = byBody.get(other.id);
+          if (other.label === 'ground' || (otherLetter && otherLetter.touchedDown)) {
+            l.touchedDown = true;
+            landedCount += 1;
+            setCrackProgress((landedCount / TOTAL) * 0.85);
+          }
+        }
+        if (rel < 3) continue;
+        const weight = 1 + landedCount * 0.25;
+        shakeRef.current = Math.min(26, shakeRef.current + rel * 0.55 * weight);
+        const contact = pair.collision.supports[0] ?? a.position;
+        spawnDust(contact.x, contact.y, Math.min(14, Math.round(rel * 0.8 + landedCount)));
+      }
+    });
+
+    // Once everything is cut, wait for the pile to settle, then quake.
+    let quakeAt = 0;
+    let settledFor = 0;
+    let lastCutAt = 0;
+    const checkSettled = (now: number, dt: number) => {
+      if (phaseRef.current !== 'play' || lettersRef.current.some((l) => l.string)) return;
+      if (!lastCutAt) lastCutAt = now;
+      const calm = lettersRef.current.every((l) => l.body.isSleeping || (l.body.speed < 0.25 && Math.abs(l.body.angularVelocity) < 0.01));
+      settledFor = calm ? settledFor + dt : 0;
+      // Give up waiting after a few seconds in case something keeps rocking.
+      if (settledFor > 350 || now - lastCutAt > 4500) {
+        phaseRef.current = 'quake';
+        setPhase('quake');
+        quakeAt = now;
+        for (const l of lettersRef.current) Matter.Sleeping.set(l.body, false);
+      }
+    };
+
+    const onResize = () => {
+      const oldW = W;
+      W = stage.offsetWidth;
+      H = stage.offsetHeight;
+      const dy = H * GROUND_RATIO - groundY;
+      groundY = H * GROUND_RATIO;
+      Body.setPosition(ground, { x: W / 2, y: groundY + 200 });
+      Body.setPosition(wallR, { x: W + 100, y: H / 2 });
+      // Move the string anchors with the layout; settled letters ride the ground.
+      for (const l of lettersRef.current) {
+        const home = homeCentre(l.el, stage);
+        l.homeX = home.x;
+        l.homeY = home.y;
+        if (l.string && l.string.pointA) l.string.pointA.x = home.x;
+        else if (l.touchedDown) Body.setPosition(l.body, { x: l.body.position.x * (W / oldW), y: l.body.position.y + dy });
+      }
+    };
     window.addEventListener('resize', onResize);
 
     let raf = 0;
     let last = performance.now();
+    let acc = 0;
     const tick = (now: number) => {
-      const dt = Math.min(0.033, (now - last) / 1000);
+      const frame = Math.min(100, now - last);
       last = now;
-      const ph = phaseRef.current;
+      acc += frame;
 
+      // During the quake the ground itself shakes, so the pile really jumps.
+      if (phaseRef.current === 'quake') {
+        const t = now - quakeAt;
+        const amp = Math.min(1, t / 400) * 7;
+        Body.setPosition(ground, { x: W / 2 + Math.sin(t / 23) * amp, y: groundY + 200 + Math.sin(t / 17) * amp * 0.8 });
+        shakeRef.current = Math.max(shakeRef.current, 11);
+        setCrackProgress(0.85 + Math.min(0.15, t / 9000));
+        if (t > 1700) finish();
+      }
+
+      let steps = 0;
+      while (acc >= STEP_MS && steps < 12) {
+        Matter.Engine.update(engine, STEP_MS);
+        acc -= STEP_MS;
+        steps += 1;
+      }
+      if (steps === 12) acc = 0;
+      checkSettled(now, frame);
+
+      // Draw: each button is moved from its layout spot to its body's spot.
       for (const l of lettersRef.current) {
-        if (l.state === 'fall' || l.state === 'gone') {
-          const prevBottom = l.top + l.y + l.h;
-          l.vy += GRAVITY * dt;
-          l.y += l.vy * dt;
-          l.x += l.vx * dt;
-          l.rot += l.vr * dt;
-          if (l.state === 'fall') {
-            const { floor, carrier } = floorFor(l, prevBottom);
-            if (l.top + l.y + l.h >= floor) {
-              l.y = floor - l.h - l.top;
-              if (carrier) {
-                // Sitting on a letter that is still bouncing: move with it.
-                l.vy = carrier.vy;
-              } else if (!l.bounced && l.vy > 500) {
-                impact(l, l.vy);
-                l.bounced = true;
-                l.vy = -l.vy * 0.24;
-                l.vr *= -0.4;
-                l.vx *= 0.4;
-              } else {
-                l.state = 'rest';
-                l.vy = 0;
-                l.vx = 0;
-                l.vr = 0;
-                if (!l.bounced) impact(l, 600);
-                l.landedOrder = landedRef.current++;
-                setCrackProgress(landedRef.current / total * 0.82);
-                if (landedRef.current === total && phaseRef.current === 'play') {
-                  window.setTimeout(startQuake, 450);
-                }
-              }
-            }
-          }
-        } else if (l.state === 'rest') {
-          l.rot += (l.restRot - l.rot) * Math.min(1, dt * 14);
+        const { x, y } = l.body.position;
+        l.el.style.transform = `translate3d(${(x - l.homeX).toFixed(1)}px, ${(y - l.homeY).toFixed(1)}px, 0) rotate(${l.body.angle.toFixed(4)}rad)`;
+        if (l.string && l.line && l.string.pointA && l.string.pointB) {
+          const c = Math.cos(l.body.angle);
+          const s = Math.sin(l.body.angle);
+          const pb = l.string.pointB;
+          l.line.setAttribute('x1', l.string.pointA.x.toFixed(1));
+          l.line.setAttribute('y1', l.string.pointA.y.toFixed(1));
+          l.line.setAttribute('x2', (x + pb.x * c - pb.y * s).toFixed(1));
+          l.line.setAttribute('y2', (y + pb.x * s + pb.y * c).toFixed(1));
         }
-        l.el.style.transform = `translate3d(${l.x.toFixed(1)}px, ${l.y.toFixed(1)}px, 0) rotate(${l.rot.toFixed(2)}deg)`;
       }
 
       // Screen shake.
-      if (ph === 'quake' && now < quakeUntilRef.current) {
-        shakeRef.current = Math.max(shakeRef.current, 13);
-        setCrackProgress(Math.min(1, progressRef.current + dt * 0.25));
-      }
-      shakeRef.current *= Math.exp(-dt * 6);
-      const amp = shakeRef.current * (reducedRef.current ? 0.15 : 1);
+      shakeRef.current *= Math.exp(-frame / 160);
+      const amp = shakeRef.current * (reduced ? 0.15 : 1);
       if (amp > 0.2) {
         const ox = (Math.random() - 0.5) * 2 * amp;
         const oy = (Math.random() - 0.5) * 2 * amp;
@@ -274,43 +355,17 @@ export default function TitleGate() {
 
       raf = requestAnimationFrame(tick);
     };
-
-    const impact = (l: Letter, speed: number) => {
-      // Each landing hits harder than the last.
-      const weight = 1 + landedRef.current * 0.35;
-      shakeRef.current = Math.min(26, shakeRef.current + (speed / 2600) * 9 * weight);
-      spawnDust(l.left + l.x + l.w / 2, l.top + l.y + l.h, Math.round(6 + weight * 3));
-    };
-
-    const spawnDust = (cx: number, cy: number, n: number) => {
-      for (let i = 0; i < n; i++) {
-        const d = document.createElement('span');
-        d.className = 'titleDust';
-        const size = 3 + Math.random() * 6;
-        d.style.left = `${cx + (Math.random() - 0.5) * 50}px`;
-        d.style.top = `${cy - size}px`;
-        d.style.width = d.style.height = `${size}px`;
-        d.style.setProperty('--dx', `${(Math.random() - 0.5) * 220}px`);
-        d.style.setProperty('--dy', `${-30 - Math.random() * 90}px`);
-        d.addEventListener('animationend', () => d.remove());
-        stage.appendChild(d);
-      }
-    };
-
-    const startQuake = () => {
-      if (finishingRef.current) return;
-      phaseRef.current = 'quake';
-      setPhase('quake');
-      quakeUntilRef.current = performance.now() + 1700;
-      window.setTimeout(finish, 1700);
-    };
-
     raf = requestAnimationFrame(tick);
+
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', onResize);
+      Events.off(engine, 'collisionStart');
+      Composite.clear(engine.world, false);
+      Engine.clear(engine);
+      stringsSvg.replaceChildren();
     };
-  }, [visible, total, finish, setCrackProgress]);
+  }, [visible, finish, setCrackProgress]);
 
   // Lock page scroll while the intro is up.
   useEffect(() => {
@@ -321,29 +376,31 @@ export default function TitleGate() {
   }, [visible]);
 
   const hitLetter = (index: number) => {
+    const engine = engineRef.current;
     const l = lettersRef.current[index];
-    if (!l || l.state !== 'hang' || phaseRef.current !== 'play') return;
+    if (!engine || !l || !l.string || phaseRef.current !== 'play') return;
     l.hits += 1;
+    l.el.dataset.hits = String(l.hits);
     setHintGone(true);
-    // Restart the jolt animation.
-    l.el.classList.remove('isJolt');
-    void l.el.offsetWidth;
-    l.el.classList.add('isJolt');
+    Matter.Sleeping.set(l.body, false);
+    // Knock it sideways a little, as if struck.
+    const side = randomSide();
+    Matter.Body.setVelocity(l.body, { x: l.body.velocity.x + side * 1.6, y: l.body.velocity.y + 1.2 });
+    Matter.Body.setAngularVelocity(l.body, l.body.angularVelocity + side * 0.03);
     if (l.hits < HITS_TO_DROP) {
-      l.el.dataset.hits = String(l.hits);
-      l.y += 9;
-      l.rot = jitter(6);
+      // The string slips a little with each hit.
+      l.string.length += 10;
       shakeRef.current = Math.max(shakeRef.current, 1.5);
       return;
     }
-    l.el.dataset.hits = String(l.hits);
+    Matter.Composite.remove(engine.world, l.string);
+    l.string = null;
+    l.line?.classList.add('isSnapped');
+    const line = l.line;
+    window.setTimeout(() => line?.remove(), 300);
+    l.line = null;
     l.el.classList.add('isCut');
     l.el.setAttribute('aria-pressed', 'true');
-    l.state = 'fall';
-    l.vy = -160;
-    l.vx = jitter(60);
-    l.vr = jitter(220);
-    l.restRot = jitter(14);
   };
 
   if (!visible) return null;
@@ -361,29 +418,28 @@ export default function TitleGate() {
           </svg>
         )}
 
+        <svg className="titleStrings" ref={stringsRef} aria-hidden="true" />
+
         <div className="titleName">
           {ROWS.map(({ word, letters }) => (
             <span className="titleWord" key={word}>
-              {letters.map(({ ch, i }) => {
-                return (
-                  <button
-                    type="button"
-                    className="titleLetter"
-                    key={`${word}-${i}`}
-                    onClick={() => hitLetter(i)}
-                    aria-label={`Letter ${ch}. Click three times to drop it.`}
-                    aria-pressed="false"
-                    style={{ ['--sway' as string]: `${2.6 + ((i * 37) % 11) / 10}s`, ['--delay' as string]: `${-((i * 53) % 17) / 10}s` }}
-                  >
-                    <span className="titleGlyph">{ch}</span>
-                  </button>
-                );
-              })}
+              {letters.map(({ ch, i }) => (
+                <button
+                  type="button"
+                  className="titleLetter"
+                  key={`${word}-${i}`}
+                  onClick={() => hitLetter(i)}
+                  aria-label={`Letter ${ch}. Click three times to drop it.`}
+                  aria-pressed="false"
+                >
+                  <span className="titleGlyph">{ch}</span>
+                </button>
+              ))}
             </span>
           ))}
         </div>
 
-        <div className="titleGround" ref={groundRef} aria-hidden="true" />
+        <div className="titleGround" aria-hidden="true" />
 
         <p className={`titleHint${hintGone ? ' isGone' : ''}`}>Click each letter three times.</p>
       </div>
