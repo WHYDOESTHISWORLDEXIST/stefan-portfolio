@@ -29,7 +29,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   return (
     <main id="top" className="projectPage">
       <nav className="nav shell" aria-label="Project navigation">
-        <a className="chalkMark" href="/" aria-label="Stefan Cutler, home">sc</a>
+        <a className="siteMark" href="/" aria-label="Stefan Cutler, home">SC</a>
         <a className="returnButton" href="/projects">← All projects</a>
       </nav>
 

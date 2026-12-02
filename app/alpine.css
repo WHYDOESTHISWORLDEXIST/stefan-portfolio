@@ -1,0 +1,157 @@
+/* =====================================================================
+   Alpine. Snow white, deep slate ink and glacier blue, to sit with the
+   realistic mountain on the home page. Loaded after globals.css: it remaps
+   the old tokens so every existing page follows.
+   ===================================================================== */
+:root {
+  --ink: #17222b;
+  --muted: #5b6670;
+  --line: rgba(23, 34, 43, .14);
+  --paper: #f6f7f8;
+  --paper-deep: #eceff2;
+  --accent: #2f6f9f;
+  --bar-h: 52px;
+}
+body {
+  --font-sans: var(--font-text);
+  --font-mono: var(--font-num);
+  margin: 0;
+  padding-top: var(--bar-h);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text), system-ui, sans-serif;
+  font-size: 17px;
+}
+::selection { background: var(--accent); color: #fff; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ---------- The links bar: fixed, on every page ---------- */
+.linksBar {
+  position: fixed; inset: 0 0 auto; z-index: 900; height: var(--bar-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0 clamp(16px, 3vw, 32px);
+  background: rgba(14, 24, 32, .62); color: #f4f7fa;
+  backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  border-bottom: 1px solid rgba(255, 255, 255, .08);
+}
+.linksName { font: 600 1.05rem/1 var(--font-head), Georgia, serif; letter-spacing: .01em; color: inherit; }
+.linksNav { display: flex; align-items: center; gap: .25rem; }
+.linksNav a { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: 0 .75rem; border-radius: 8px; color: inherit; font-size: .92rem; font-weight: 600; }
+.linksNav a:hover { background: rgba(255, 255, 255, .12); }
+.linksNav svg { display: none; }
+@media (max-width: 620px) {
+  .linksNav a { padding: 0 .6rem; }
+  .linksNav a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .linksNav svg { display: block; width: 20px; height: 20px; }
+}
+
+/* ---------- Headings and shared bits ---------- */
+h1, h2, h3,
+.hero h1, .aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1, .topicHero h1, .projectStoryHero h1,
+.sectionHead h2, .valuesGrid h2, .musicNote h2, .featuredSong h2, .supportCard h2, .privacyBody h2, .topicEntry h2,
+.publishedBook h2, .topicProjectCard h2, .projectStory h2, .nextProject a, .shelf h3, .playlistCard h3, .project h3, .educationEntry h3 {
+  font-family: var(--font-head), Georgia, serif; font-weight: 600; letter-spacing: -.01em; text-transform: none;
+}
+.aboutHero h1, .musicHero h1, .contactIntro h1, .supportIntro h1, .privacyHero h1, .topicHero h1, .projectStoryHero h1 { line-height: 1.02; max-width: 18ch; overflow-wrap: normal; }
+.kicker, .sectionHead > p, .storyLabel, .projectStoryHero .eyebrow, .topicEntry > span, .topicProjectCard > span, .playlistNumber, .playlistStatus, .featuredSongLabel, .projectFacts dt, .field label, .consent strong, .privacyMeta {
+  color: var(--accent); font: 600 .78rem/1.3 var(--font-num), monospace; letter-spacing: .06em; text-transform: uppercase;
+}
+.siteMark { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1.5px solid var(--ink); font: 600 .9rem/1 var(--font-head), serif; }
+.siteMark:hover { background: var(--ink); color: var(--paper); }
+.nav { border-bottom: 1px solid var(--line); }
+.navLinks { font-weight: 600; color: var(--ink); }
+.navLinks a:hover { color: var(--accent); }
+.returnButton, .projectReadMore, .topicProjectCard > a { border: 1.5px solid var(--ink); border-radius: 999px; background: none; color: var(--ink); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.returnButton:hover, .projectReadMore:hover, .topicProjectCard > a:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.about, .aboutValues, .musicNote, .supportCard { background: var(--paper-deep); }
+.contactForm { background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.field input, .field textarea { color: var(--ink); font-family: var(--font-text); font-size: 1.05rem; }
+.submitButton, .appleMusicLink { border-radius: 999px; background: var(--ink); color: #fff; }
+.submitButton:hover, .appleMusicLink:hover { background: var(--accent); }
+.featuredSong { background: #17222b; border-radius: 14px; }
+.featuredSongMark { color: #7fb3d9; }
+.projectFacts { border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.projectFacts div { background: transparent; }
+.footer { border-top: 1px solid var(--line); color: var(--muted); }
+.footer a:hover { color: var(--accent); }
+.storyPhotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 1.5rem; }
+.storyPhoto { margin: 0; }
+.storyPhoto img { border-radius: 10px; }
+.storyPhoto figcaption { margin-top: .6rem; color: var(--muted); font-size: .95rem; }
+.tape { display: none; }
+
+/* The intro blocks keep their own look but take the heading face. */
+.titleGlyph { font-family: var(--font-head), Georgia, serif; font-weight: 700; }
+.titleHint, .titleSkip { font-family: var(--font-num), monospace; }
+
+/* ---------- Home: the climb ---------- */
+.home { background: var(--paper); }
+.climbTrack { position: relative; margin-top: calc(var(--bar-h) * -1); }
+.climbStage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.climbCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.climbStage { background: #b9cfe0; }
+.climbLoading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #fff; font: 500 1rem var(--font-num), monospace; text-shadow: 0 1px 6px rgba(0,0,0,.6); background: linear-gradient(rgba(14,24,32,.35), rgba(14,24,32,.35)), url(/climb/map.png) center / cover; animation: climbPulse 2.4s ease-in-out infinite alternate; }
+@keyframes climbPulse { from { background-size: auto, 110%; } to { background-size: auto, 118%; } }
+@media (prefers-reduced-motion: reduce) { .climbLoading { animation: none; } }
+.climbHud { position: absolute; top: calc(var(--bar-h) + 14px); left: clamp(12px, 2.5vw, 28px); display: grid; gap: 10px; justify-items: start; }
+.climbAlt { padding: 5px 11px; border-radius: 8px; background: rgba(255, 255, 255, .85); color: #0c2233; font: 500 .9rem var(--font-num), monospace; }
+.climbMap { position: relative; width: 140px; height: 140px; border-radius: 10px; overflow: hidden; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.climbMap img { display: block; width: 100%; height: 100%; }
+.climbDot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: #ffd34d; border: 2px solid #17222b; transition: left .15s linear, top .15s linear; }
+.climbCard {
+  position: absolute; right: clamp(12px, 2.5vw, 28px); bottom: clamp(12px, 3vh, 28px); width: min(420px, calc(100% - 24px));
+  max-height: calc(100% - var(--bar-h) - 200px); overflow: auto;
+  padding: 1.1rem 1.25rem 1.2rem; border-radius: 14px;
+  background: rgba(250, 251, 252, .9); color: var(--ink);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 10px 30px rgba(0, 0, 0, .22);
+}
+.climbCard h2 { margin: .2rem 0 .5rem; font-size: clamp(1.35rem, 1.1rem + 1vw, 1.75rem); line-height: 1.12; }
+.climbCard p { margin: 0 0 .6rem; line-height: 1.5; }
+.climbKicker { margin: 0; color: var(--accent); font: 600 .74rem var(--font-num), monospace; letter-spacing: .06em; text-transform: uppercase; }
+.climbRole { color: var(--muted); font-size: .95rem; }
+.climbItems { margin: .3rem 0 0; padding: 0; list-style: none; display: grid; gap: .35rem; }
+.climbItems button { width: 100%; text-align: left; padding: .55rem .75rem; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--ink); font: 600 .98rem var(--font-text); cursor: pointer; }
+.climbItems button:hover { border-color: var(--accent); color: var(--accent); }
+.climbActions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.climbButton { display: inline-flex; align-items: center; min-height: 40px; padding: 0 1rem; border-radius: 999px; border: 1.5px solid var(--ink); background: var(--ink); color: #fff; font: 600 .92rem var(--font-text); cursor: pointer; }
+.climbButton:hover { background: var(--accent); border-color: var(--accent); }
+.climbGhost { background: transparent; color: var(--ink); }
+.climbGhost:hover { color: #fff; }
+.climbSteps { position: absolute; left: clamp(12px, 2.5vw, 28px); bottom: clamp(12px, 3vh, 28px); display: flex; align-items: center; gap: .5rem; padding: 6px; border-radius: 999px; background: rgba(250, 251, 252, .88); font: 500 .85rem var(--font-num), monospace; }
+.climbSteps button { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-size: 1.05rem; cursor: pointer; }
+.climbSteps button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 700px) {
+  .climbMap { width: 96px; height: 96px; }
+  .climbCard { left: 12px; right: 12px; width: auto; bottom: 74px; max-height: 46vh; }
+}
+
+/* ---------- Home: the plain-text tree (fallback, and always for screen readers) ---------- */
+.trieList { background: var(--paper); padding: clamp(3rem, 7vw, 5rem) 0; }
+.climb-3d .trieList { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; padding: 0; }
+.trieListInner { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: clamp(1.5rem, 5vw, 3.5rem); align-items: start; }
+.trieListHead { grid-column: 1 / -1; }
+.trieListHead h1 { margin: .4rem 0 .6rem; font-size: clamp(2.6rem, 1.6rem + 4vw, 4.4rem); line-height: 1; }
+.trieIntro { max-width: 40rem; color: var(--muted); font-size: 1.15rem; line-height: 1.5; }
+.trieMap { grid-column: 2; grid-row: 2; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .18); }
+.trieStops { grid-column: 1; grid-row: 2; margin: 0; padding-left: 1.4rem; display: grid; gap: 1.4rem; }
+.trieStops h2 { margin: 0 0 .4rem; font-size: 1.35rem; }
+.trieStops ul { margin: 0; padding-left: 1.1rem; display: grid; gap: .35rem; line-height: 1.45; }
+.trieStops ul span { color: var(--muted); }
+.trieStops a { color: var(--accent); font-weight: 600; }
+.trieRole { color: var(--muted); }
+@media (max-width: 800px) {
+  .trieListInner { grid-template-columns: minmax(0, 1fr); }
+  .trieMap, .trieStops { grid-column: 1; grid-row: auto; }
+}
+
+/* ---------- Home: contact ---------- */
+.homeContact { padding: clamp(3rem, 7vw, 5rem) 0; }
+.home .homeContact, .home .footer { position: relative; }
+.home > .homeContact { background: var(--paper); }
+.homeContact h2 { margin: 0 0 .6rem; font-size: clamp(1.9rem, 1.3rem + 2.5vw, 3rem); line-height: 1.08; max-width: 22ch; }
+.homeContact p { color: var(--muted); font-size: 1.1rem; }
+.homeContactLinks { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.4rem; }
+.homeContactLinks a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; border: 1.5px solid var(--ink); font-weight: 600; }
+.homeContactLinks a:first-child { background: var(--ink); color: #fff; }
+.homeContactLinks a:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+.home .footer { background: var(--paper); padding-inline: clamp(16px, 3vw, 32px); width: auto; }
