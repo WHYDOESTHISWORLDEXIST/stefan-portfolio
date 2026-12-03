@@ -1,15 +1,14 @@
+import PageNav from '../components/PageNav';
+
 export const metadata = {
-  title: 'Privacy Policy — Stefan',
+  title: 'Privacy policy',
   description: 'How Stefan’s portfolio collects, uses, and protects information.',
 };
 
 export default function PrivacyPage() {
   return (
     <main className="privacyPage" id="top">
-      <nav className="nav shell" aria-label="Main navigation">
-        <a className="returnButton" href="/">← Return home</a>
-        <div className="navLinks"><a href="/about">About me</a><a href="/music">Music</a><a href="/support">Support</a><a href="/contact">Contact</a></div>
-      </nav>
+      <PageNav />
 
       <header className="privacyHero shell">
         <p className="kicker">Privacy</p>

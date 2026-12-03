@@ -2,10 +2,8 @@ import type { Metadata } from 'next';
 import TopicShell from '../components/TopicShell';
 
 export const metadata: Metadata = {
-  title: 'Certifications — Stefan Cutler',
+  title: 'Certifications',
   description: 'Certifications and independent learning completed by Stefan Cutler.',
-  openGraph: { images: [] },
-  twitter: { images: [] },
 };
 
 export default function CertificationsPage() {

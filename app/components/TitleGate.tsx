@@ -1,8 +1,8 @@
 'use client';
 
 /*
- * The title screen. The letters of my name hang on strings over a black
- * screen. Each letter takes three clicks: the first two crack it and loosen
+ * The title screen. The letters of my name hang on vines in front of a
+ * pixel-art jungle. Each letter takes three clicks: the first two crack it and loosen
  * its string, the third cuts the string and it falls. Everything after that
  * is real rigid-body physics (Matter.js): letters swing, tumble, knock into
  * each other and pile up wherever they come to rest. Nothing is snapped or
@@ -367,6 +367,14 @@ export default function TitleGate() {
     };
   }, [visible, finish, setCrackProgress]);
 
+  // Escape skips the intro.
+  useEffect(() => {
+    if (!visible || introAlreadySeen()) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') finish(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [visible, finish]);
+
   // Lock page scroll while the intro is up.
   useEffect(() => {
     if (!visible || introAlreadySeen()) return;
@@ -441,10 +449,10 @@ export default function TitleGate() {
 
         <div className="titleGround" aria-hidden="true" />
 
-        <p className={`titleHint${hintGone ? ' isGone' : ''}`}>Click each letter three times.</p>
+        <p className={`titleHint${hintGone ? ' isGone' : ''}`}>Click each letter three times to drop it.</p>
       </div>
 
-      <button type="button" className="titleSkip" onClick={finish}>Skip intro →</button>
+      <button type="button" className="titleSkip" onClick={finish}>Skip the intro <kbd>Esc</kbd></button>
     </div>
   );
 }

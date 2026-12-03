@@ -137,8 +137,13 @@ DATA.sections.forEach((section, si) => {
   const np = at(NODE_T[si]);
   const n = section.items.length;
   const across = 4.6 + n * 1.0; // half-width of the patch across the slope
-  const rand = rng(1009 * (si + 1) + n);
-  const spots = []; // [acrossOffset, alongOffset]
+  // Try seeds in turn until one scatters every sign with no three in a line.
+  let rand, spots;
+  for (let attempt = 0; ; attempt++) {
+    if (attempt > 60) throw new Error(`could not scatter the ${section.id} signs`);
+    rand = rng(1009 * (si + 1) + n + attempt * 7919);
+    spots = []; // [acrossOffset, alongOffset]
+    let forced = false;
   section.items.forEach((_, k) => {
     const preferSide = k % 2 ? 1 : -1; // keep the two sides roughly balanced
     let gap = MIN_GAP;
@@ -159,10 +164,13 @@ DATA.sections.forEach((section, si) => {
         if (area2 / longest < 1.1) lined = true;
       }
       if (lined && tries < 3000) continue;
+      if (lined) forced = true;
       spots.push([u, v]);
       break;
     }
   });
+    if (!forced) break;
+  }
   const spread = Math.max(...spots.map(([u]) => Math.abs(u))) + 1.2;
   nodes.push({ section: section.id, t: NODE_T[si], x: np[0], z: np[1], y: hAt(np[0], np[1]), spread, count: n, across, along: ALONG });
   section.items.forEach((item, k) => {
@@ -259,6 +267,28 @@ function strokeLine(pts, width, seed, strength) {
 strokeLine(trunk, 1.05, 1, 1);
 branches.forEach((b, i) => strokeLine(b.pts, 0.6, i * 3.7 + 5, 1));
 writePng('trails.png', TM, (i) => { const v = Math.round(tmask[i] * 255); return [v, v, v]; });
+
+// ---------- 3b'. Half-size copies for phones: about 2 MB less to download ----------
+// Height: average each 2 × 2 block of metres. Light and trails: average each block too.
+const HALF_N = N / 2;
+writePng('height-512.png', HALF_N, (i) => {
+  const x = (i % HALF_N) * 2, z = Math.floor(i / HALF_N) * 2;
+  const m = (metres[z * N + x] + metres[z * N + x + 1] + metres[(z + 1) * N + x] + metres[(z + 1) * N + x + 1]) / 4;
+  const v = Math.round((m - LO) * 10);
+  return [v >> 8, v & 255, 0];
+});
+const lightFull = PNG.sync.read(readFileSync(new URL('light.png', OUT))).data;
+writePng('light-512.png', HALF_N, (i) => {
+  const x = (i % HALF_N) * 2, z = Math.floor(i / HALF_N) * 2;
+  const px = [z * N + x, z * N + x + 1, (z + 1) * N + x, (z + 1) * N + x + 1];
+  return [0, 1].map((c) => Math.round(px.reduce((s2, q) => s2 + lightFull[q * 4 + c], 0) / 4)).concat(0);
+});
+const HALF_TM = TM / 2;
+writePng('trails-1024.png', HALF_TM, (i) => {
+  const x = (i % HALF_TM) * 2, z = Math.floor(i / HALF_TM) * 2;
+  const v = Math.round(Math.max(tmask[z * TM + x], tmask[z * TM + x + 1], tmask[(z + 1) * TM + x], tmask[(z + 1) * TM + x + 1]) * 255);
+  return [v, v, v];
+});
 
 // ---------- 3c. Overview map for the inset and the fallback ----------
 const MS = 512;

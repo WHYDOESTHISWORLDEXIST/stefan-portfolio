@@ -1,5 +1,7 @@
+import PageNav from '../components/PageNav';
+
 export const metadata = {
-  title: 'Music — Stefan',
+  title: 'Music',
   description: 'The music Stefan is listening to, organized into personal playlists.',
 };
 
@@ -15,10 +17,7 @@ const playlists = [
 export default function MusicPage() {
   return (
     <main id="top" className="musicPage">
-      <nav className="nav shell" aria-label="Main navigation">
-        <a className="returnButton" href="/">← Return home</a>
-        <div className="navLinks"><a href="/about">About me</a><a href="#playlists">Playlists</a><a href="/support">Support</a><a href="/contact">Contact</a></div>
-      </nav>
+      <PageNav links={[{ href: '#song-of-week', label: 'Song of the week' }, { href: '#playlists', label: 'Playlists' }]} />
 
       <header className="musicHero shell">
         <p className="kicker">Music</p>
@@ -33,7 +32,7 @@ export default function MusicPage() {
         </div>
       </header>
 
-      <section className="songOfWeek shell" aria-labelledby="song-of-week-title">
+      <section className="songOfWeek shell" id="song-of-week" aria-labelledby="song-of-week-title">
         <p className="kicker">01 / Song of the week</p>
         <div className="featuredSong">
           <span className="featuredSongLabel">This week</span>
