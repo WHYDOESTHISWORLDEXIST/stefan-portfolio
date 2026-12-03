@@ -13,7 +13,7 @@ export type TrieJson = {
   meta: { W: number; N: number; LO: number; HI: number; MPU: number; EX: number; sun: [number, number, number]; trailMask: number };
   summit: { x: number; z: number; y: number };
   trunk: TriePoint[];
-  nodes: { section: string; t: number; x: number; z: number; y: number }[];
+  nodes: { section: string; t: number; x: number; z: number; y: number; spread: number; count: number }[];
   branches: { section: string; item: string; pts: TriePoint[]; end: { x: number; z: number; y: number } }[];
 };
 export type Assets = {
@@ -133,7 +133,6 @@ export class MountainScene {
   private goal = 0;
   private cur = 0;
   private focus: THREE.Vector3 | null = null;
-  private stopsT: number[];
   private raf = 0;
   private clock = 0;
   private W: number;
@@ -145,7 +144,6 @@ export class MountainScene {
     const { trie } = assets;
     this.W = trie.meta.W; this.N = trie.meta.N; this.H = assets.height;
     this.summit = new THREE.Vector3(trie.summit.x, trie.summit.y, trie.summit.z);
-    this.stopsT = trie.nodes.map((n) => n.t);
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.mobile ? 1.25 : 1.5));
@@ -378,8 +376,12 @@ export class MountainScene {
     const f = this.cur * (path.length - 1), i0 = Math.floor(f), fr = f - i0;
     const p = path[i0].clone().lerp(path[Math.min(path.length - 1, i0 + 1)], fr);
     const ahead = path[Math.min(path.length - 1, i0 + 14)];
-    let near = 0;
-    for (const t of this.stopsT) near = Math.max(near, 1 - Math.min(1, Math.abs(this.cur - t) / 0.03));
+    // How close we are to a node, and which one: at a node the camera frames its whole row of signs.
+    let near = 0, node = this.assets.trie.nodes[0];
+    for (const nd of this.assets.trie.nodes) {
+      const w = 1 - Math.min(1, Math.abs(this.cur - nd.t) / 0.03);
+      if (w > near) { near = w; node = nd; }
+    }
     const out = new THREE.Vector3(p.x - this.summit.x, 0, p.z - this.summit.z);
     if (out.lengthSq() < 1) out.set(0.3, 0, 1);
     out.normalize();
@@ -394,8 +396,14 @@ export class MountainScene {
       want = this.focus.clone().add(toTrail.multiplyScalar(4.2)).add(new THREE.Vector3(0, 0.55, 0));
       lookAt = this.focus.clone();
     } else {
-      want = p.clone().add(out.clone().multiplyScalar(9 + near * 9 + over * 150)).add(new THREE.Vector3(0, 4.5 + near * 8 + over * 48 + (this.cur > 0.9 ? 6 : 0), 0));
-      lookAt = this.cur > 0.96 ? this.summit.clone().add(new THREE.Vector3(0, 1, 0)) : over > 0.4 ? new THREE.Vector3(this.summit.x, 24, this.summit.z) : near > 0.3 ? p.clone() : ahead.clone().add(new THREE.Vector3(0, 1.5, 0));
+      // Back off far enough that the node's widest row fits across the view (horizontal
+      // field of view from the camera's aspect), with room to spare for the card.
+      const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect);
+      const fit = Math.max(11, (node.spread * 1.35) / Math.tan(hHalf));
+      const right = new THREE.Vector3(out.z, 0, -out.x); // the camera's right, looking up the mountain
+      want = p.clone().add(out.clone().multiplyScalar(9 + near * (fit - 9) + over * 150)).add(new THREE.Vector3(0, 4.5 + near * (fit * 0.45 - 4.5) + over * 48 + (this.cur > 0.9 ? 6 : 0), 0));
+      const rowCentre = new THREE.Vector3(node.x, node.y + 1.1, node.z).add(right.multiplyScalar(node.spread * 0.28)); // nudge the group left of the card
+      lookAt = this.cur > 0.96 ? this.summit.clone().add(new THREE.Vector3(0, 1, 0)) : over > 0.4 ? new THREE.Vector3(this.summit.x, 24, this.summit.z) : near > 0.3 ? rowCentre : ahead.clone().add(new THREE.Vector3(0, 1.5, 0));
     }
     const ground = this.hAt(want.x, want.z);
     if (want.y < ground + 2) want.y = ground + 2;

@@ -119,45 +119,92 @@ for (let s = 0; s <= SAMPLES; s++) {
 }
 const at = (t) => trunk[Math.min(trunk.length - 1, Math.round(t * (trunk.length - 1)))];
 
-// Nodes at evenly spaced points up the trunk; branches leave them along the contour.
+// Nodes at evenly spaced points up the trunk. Each node owns an oval patch
+// of hillside, wide across the slope and shallow up and down it, and its
+// items are scattered inside that patch at random (seeded, so the layout is
+// the same on every build): never too close to each other, to the node's own
+// sign, or to the trunk trail. Each sits at the end of a short spur that
+// bows a different way. The patches are shallow enough that neighbouring
+// nodes' patches never meet.
 const NODE_T = DATA.sections.map((_, i) => 0.1 + (i * 0.72) / Math.max(1, DATA.sections.length - 1));
+const ALONG = 3.6; // half-depth of a patch, up and down the slope
+const TRUNK_CLEAR = 1.9; // keep signs this far either side of the trunk
+const MIN_GAP = 2.7; // between any two signs in a patch
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const nodes = [];
 const branches = [];
 DATA.sections.forEach((section, si) => {
   const np = at(NODE_T[si]);
-  nodes.push({ section: section.id, t: NODE_T[si], x: np[0], z: np[1], y: hAt(np[0], np[1]) });
-  section.items.forEach((item, k) => {
-    const side = k % 2 ? 1 : -1, level = Math.floor(k / 2);
-    const p0 = at(NODE_T[si] + level * 0.014);
-    const h0 = hAt(p0[0], p0[1]);
-    let p = [p0[0], p0[1]];
-    let dd = [perp[0] * side, perp[1] * side];
-    const pts = [[p[0], p[1]]];
-    const len = 15 + level * 5 + ((si * 7 + k * 3) % 6);
-    const step = 0.4;
-    for (let q = 0; q < len / step; q++) {
-      p = [p[0] + dd[0] * step, p[1] + dd[1] * step];
-      const gx = hAt(p[0] + 0.5, p[1]) - hAt(p[0] - 0.5, p[1]);
-      const gz = hAt(p[0], p[1] + 0.5) - hAt(p[0], p[1] - 0.5);
-      const g2 = gx * gx + gz * gz + 1e-5;
-      const dh = h0 - q * step * 0.02 - hAt(p[0], p[1]);
-      const k2 = Math.max(-0.6, Math.min(0.6, dh / g2));
-      if (q * step > 2.5) { p[0] += gx * k2; p[1] += gz * k2; } // hold the contour once clear of the trunk
-      if (Math.abs(p[0]) > W * 0.47 || Math.abs(p[1]) > W * 0.47) break;
-      let tg = [-gz, gx];
-      const tl = Math.hypot(tg[0], tg[1]) || 1;
-      tg = [tg[0] / tl, tg[1] / tl];
-      if (tg[0] * dd[0] + tg[1] * dd[1] < 0) tg = [-tg[0], -tg[1]];
-      const w = q * step < 2.5 ? 0.15 : 0.45;
-      dd = [dd[0] * (1 - w) + tg[0] * w, dd[1] * (1 - w) + tg[1] * w];
-      const dl = Math.hypot(dd[0], dd[1]);
-      dd = [dd[0] / dl, dd[1] / dl];
-      pts.push([p[0], p[1]]);
+  const n = section.items.length;
+  const across = 4.6 + n * 1.0; // half-width of the patch across the slope
+  const rand = rng(1009 * (si + 1) + n);
+  const spots = []; // [acrossOffset, alongOffset]
+  section.items.forEach((_, k) => {
+    const preferSide = k % 2 ? 1 : -1; // keep the two sides roughly balanced
+    let gap = MIN_GAP;
+    for (let tries = 0; ; tries++) {
+      if (tries > 0 && tries % 400 === 0) gap *= 0.92; // relax only if the patch is truly full
+      const ang = rand() * Math.PI * 2, r = Math.sqrt(0.18 + 0.82 * rand());
+      let u = Math.cos(ang) * r * across, v = Math.sin(ang) * r * ALONG;
+      if (tries < 200) u = Math.abs(u) * preferSide;
+      if (Math.abs(u) < TRUNK_CLEAR) continue;
+      if (Math.hypot(u, v) < 2.5) continue; // clear of the node's own sign
+      if (spots.some(([su, sv]) => Math.hypot(su - u, sv - v) < gap)) continue;
+      // Refuse a spot that would line up with any two signs already placed.
+      let lined = false;
+      for (let i = 0; i < spots.length && !lined; i++) for (let j = i + 1; j < spots.length && !lined; j++) {
+        const [au, av] = spots[i], [bu, bv] = spots[j];
+        const area2 = Math.abs((bu - au) * (v - av) - (bv - av) * (u - au));
+        const longest = Math.max(Math.hypot(bu - au, bv - av), Math.hypot(u - au, v - av), Math.hypot(u - bu, v - bv));
+        if (area2 / longest < 1.1) lined = true;
+      }
+      if (lined && tries < 3000) continue;
+      spots.push([u, v]);
+      break;
     }
-    const end = pts[pts.length - 1];
+  });
+  const spread = Math.max(...spots.map(([u]) => Math.abs(u))) + 1.2;
+  nodes.push({ section: section.id, t: NODE_T[si], x: np[0], z: np[1], y: hAt(np[0], np[1]), spread, count: n, across, along: ALONG });
+  section.items.forEach((item, k) => {
+    const [u, v] = spots[k];
+    const end = [np[0] + perp[0] * u + dir[0] * v, np[1] + perp[1] * u + dir[1] * v];
+    // Each spur bows by its own amount, uphill or down, so no two look alike.
+    const bow = (rand() - 0.5) * 2.4;
+    const mid = [(np[0] + end[0]) / 2 + dir[0] * bow, (np[1] + end[1]) / 2 + dir[1] * bow];
+    const pts = [];
+    for (let q = 0; q <= 24; q++) {
+      const w = q / 24, a1 = (1 - w) * (1 - w), b1 = 2 * (1 - w) * w, c1 = w * w;
+      pts.push([a1 * np[0] + b1 * mid[0] + c1 * end[0], a1 * np[1] + b1 * mid[1] + c1 * end[1]]);
+    }
     branches.push({ section: section.id, item: item.id, pts, end: { x: end[0], z: end[1], y: hAt(end[0], end[1]) } });
   });
 });
+
+// Check: neighbouring patches never meet, measured along the trunk.
+for (let i = 1; i < nodes.length; i++) {
+  const apart = Math.hypot(nodes[i].x - nodes[i - 1].x, nodes[i].z - nodes[i - 1].z);
+  if (apart < ALONG * 2 + 1.5) throw new Error(`patches for ${nodes[i - 1].section} and ${nodes[i].section} would overlap (${apart.toFixed(1)} apart)`);
+}
+// Check: no three signs of a node line up (no row, no column, no diagonal).
+for (const nd of nodes) {
+  const pts = branches.filter((b) => b.section === nd.section).map((b) => [b.end.x, b.end.z]);
+  for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) for (let k = j + 1; k < pts.length; k++) {
+    const [a1, b1, c1] = [pts[i], pts[j], pts[k]];
+    const area2 = Math.abs((b1[0] - a1[0]) * (c1[1] - a1[1]) - (b1[1] - a1[1]) * (c1[0] - a1[0]));
+    const longest = Math.max(Math.hypot(b1[0] - a1[0], b1[1] - a1[1]), Math.hypot(c1[0] - a1[0], c1[1] - a1[1]), Math.hypot(c1[0] - b1[0], c1[1] - b1[1]));
+    if (area2 / longest < 0.9) throw new Error(`three ${nd.section} signs nearly line up`);
+  }
+}
+// Check: every sign belongs to its own node's patch and no two signs crowd each other.
+for (const b of branches) {
+  const own = nodes.find((nd) => nd.section === b.section);
+  const nearest = nodes.reduce((best, nd) => (Math.hypot(nd.x - b.end.x, nd.z - b.end.z) < Math.hypot(best.x - b.end.x, best.z - b.end.z) ? nd : best));
+  if (nearest !== own) throw new Error(`sign ${b.item} sits nearer ${nearest.section} than its own node ${own.section}`);
+}
+for (let i = 0; i < branches.length; i++) for (let j = i + 1; j < branches.length; j++) {
+  const d = Math.hypot(branches[i].end.x - branches[j].end.x, branches[i].end.z - branches[j].end.z);
+  if (d < 2.4) throw new Error(`signs ${branches[i].item} and ${branches[j].item} are only ${d.toFixed(2)} apart`);
+}
 
 // ---------- 3a. Light map: sun shadow (red) and ambient occlusion (green) ----------
 const SUN = (() => { const v = [-0.55, 0.52, 0.66]; const l = Math.hypot(...v); return v.map((c) => c / l); })();
@@ -210,7 +257,7 @@ function strokeLine(pts, width, seed, strength) {
   }
 }
 strokeLine(trunk, 1.05, 1, 1);
-branches.forEach((b, i) => strokeLine(b.pts, 0.75, i * 3.7 + 5, 1));
+branches.forEach((b, i) => strokeLine(b.pts, 0.6, i * 3.7 + 5, 1));
 writePng('trails.png', TM, (i) => { const v = Math.round(tmask[i] * 255); return [v, v, v]; });
 
 // ---------- 3c. Overview map for the inset and the fallback ----------
@@ -240,7 +287,7 @@ writeFileSync(new URL('trie.json', OUT), JSON.stringify({
   meta: { W, N, LO: Math.round(LO), HI: Math.round(HI), MPU: r2(MPU), EX, sun: SUN.map(r2), trailMask: TM },
   summit: { x: r2(summit[0]), z: r2(summit[1]), y: r2(best) },
   trunk: thin(trunk, 3),
-  nodes: nodes.map((n) => ({ ...n, x: r2(n.x), z: r2(n.z), y: r2(n.y), t: r2(n.t) })),
-  branches: branches.map((b) => ({ section: b.section, item: b.item, pts: thin(b.pts, 3), end: { x: r2(b.end.x), z: r2(b.end.z), y: r2(b.end.y) } })),
+  nodes: nodes.map((n) => ({ ...n, x: r2(n.x), z: r2(n.z), y: r2(n.y), t: r2(n.t), spread: r2(n.spread) })),
+  branches: branches.map((b) => ({ section: b.section, item: b.item, pts: thin(b.pts, 2), end: { x: r2(b.end.x), z: r2(b.end.z), y: r2(b.end.y) } })),
 }));
 console.log(`trie: ${nodes.length} nodes, ${branches.length} branches, trunk ${trunk.length} points`);
