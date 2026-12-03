@@ -12,64 +12,151 @@
       "id": "projects",
       "name": "Projects",
       "items": [
-        { "id": "deck", "title": "DECK — DECA practice app", "line": "A study app with practice tests, a question bank and daily roleplays.", "href": "/projects/deck-deca-practice" },
-        { "id": "hydra", "title": "Hydra robotic arm controls", "line": "Raspberry Pi and Arduino control for a cable-driven arm.", "href": "/projects/hydra-robotic-arm-controls" },
-        { "id": "stackwise", "title": "Stackwise tolerance calculator", "line": "Works out whether small errors in parts add up to a large one.", "href": "/projects/stackwise-tolerance-calculator" },
-        { "id": "modular-arm", "title": "Modular robotic arm", "line": "Research into an arm whose software adapts to the parts it is built from.", "href": "/projects/modular-robotic-arm" },
-        { "id": "hopper", "title": "Click-beetle wooden hopper", "line": "Finished. A wooden mechanism that jumps the way a click beetle does.", "href": "/projects/click-beetle-wooden-hopper" },
-        { "id": "mirror", "title": "Smart mirror", "line": "Finished. A Raspberry Pi 4 behind a two-way mirror, with a Canvas assignments module.", "href": "/projects/smart-mirror" }
-      ]
-    },
-    {
-      "id": "websites",
-      "name": "Websites",
-      "items": [
-        { "id": "portfolio", "title": "This portfolio", "line": "You are climbing it.", "href": "/websites" },
-        { "id": "stackwise-site", "title": "Stackwise", "line": "The tolerance calculator, live in the browser.", "href": "/stackwise" }
+        {
+          "id": "deck",
+          "title": "DECK — DECA practice app",
+          "line": "A study app with practice tests, a question bank and daily roleplays.",
+          "href": "/projects/deck-deca-practice"
+        },
+        {
+          "id": "hydra",
+          "title": "Hydra robotic arm controls",
+          "line": "Raspberry Pi and Arduino control for a cable-driven arm.",
+          "href": "/projects/hydra-robotic-arm-controls"
+        },
+        {
+          "id": "stackwise",
+          "title": "Stackwise tolerance calculator",
+          "line": "Works out whether small errors in parts add up to a large one. Live in the browser.",
+          "href": "/projects/stackwise-tolerance-calculator"
+        },
+        {
+          "id": "modular-arm",
+          "title": "Modular robotic arm",
+          "line": "Research into an arm whose software adapts to the parts it is built from.",
+          "href": "/projects/modular-robotic-arm"
+        },
+        {
+          "id": "hopper",
+          "title": "Click-beetle wooden hopper",
+          "line": "Finished. A wooden mechanism that jumps the way a click beetle does.",
+          "href": "/projects/click-beetle-wooden-hopper"
+        },
+        {
+          "id": "mirror",
+          "title": "Smart mirror",
+          "line": "Finished. A Raspberry Pi 4 behind a two-way mirror, with a Canvas assignments module.",
+          "href": "/projects/smart-mirror"
+        }
       ]
     },
     {
       "id": "education",
       "name": "Education",
       "items": [
-        { "id": "gns", "title": "Great Neck South High School", "line": "August 2022 – June 2026." },
-        { "id": "olin", "title": "Olin College of Engineering", "line": "B.S. Electrical and Computer Engineering, expected May 2030." }
+        {
+          "id": "gns",
+          "title": "Great Neck South High School",
+          "line": "August 2022 – June 2026."
+        },
+        {
+          "id": "olin",
+          "title": "Olin College of Engineering",
+          "line": "B.S. Electrical and Computer Engineering, expected May 2030."
+        }
       ]
     },
     {
       "id": "experience",
       "name": "Experience",
       "items": [
-        { "id": "quest", "title": "Quest Lab, Olin College", "line": "AI research assistant, advised by Dr. Elisabeth Sylvan. Built Margin, an open-source Claude Code plugin.", "href": "https://github.com/WHYDOESTHISWORLDEXIST/margin" },
-        { "id": "synk", "title": "Synk", "line": "Software engineering and machine learning intern, 2026.", "href": "https://synk.today" },
-        { "id": "icpc", "title": "ICPC", "line": "Top 10 at the 2026 Northeast Regional, in C++." },
-        { "id": "frc", "title": "FIRST Robotics Team 2638", "line": "Build team, late 2024 – early 2026; the team reached the FIRST Championship both seasons." }
+        {
+          "id": "quest",
+          "title": "Quest Lab, Olin College",
+          "line": "AI research assistant, advised by Dr. Elisabeth Sylvan. Built Margin, an open-source Claude Code plugin.",
+          "href": "https://github.com/WHYDOESTHISWORLDEXIST/margin"
+        },
+        {
+          "id": "synk",
+          "title": "Synk",
+          "line": "Software engineering and machine learning intern, 2026.",
+          "href": "https://synk.today"
+        },
+        {
+          "id": "icpc",
+          "title": "ICPC",
+          "line": "Top 10 at the 2026 Northeast Regional, in C++."
+        },
+        {
+          "id": "frc",
+          "title": "FIRST Robotics Team 2638",
+          "line": "Build team, late 2024 – early 2026; the team reached the FIRST Championship both seasons."
+        }
       ]
     },
     {
       "id": "certifications",
       "name": "Certifications",
       "items": [
-        { "id": "claude", "title": "Claude Certified Architect", "line": "Anthropic.", "href": "/certifications" },
-        { "id": "hubspot", "title": "HubSpot Marketing", "line": "HubSpot Academy.", "href": "/certifications" },
-        { "id": "rats", "title": "Rat tickling", "line": "Purdue University. A real welfare technique.", "href": "/certifications" },
-        { "id": "bears", "title": "Montana bear identification", "line": "Montana Fish, Wildlife & Parks.", "href": "/certifications" },
-        { "id": "unicorn", "title": "Unicorn hunter licence", "line": "A novelty. No unicorns so far.", "href": "/certifications" },
-        { "id": "minister", "title": "Ordained minister", "line": "Not yet asked to use it.", "href": "/certifications" }
+        {
+          "id": "claude",
+          "title": "Claude Certified Architect",
+          "line": "Anthropic.",
+          "href": "/certifications"
+        },
+        {
+          "id": "hubspot",
+          "title": "HubSpot Marketing",
+          "line": "HubSpot Academy.",
+          "href": "/certifications"
+        },
+        {
+          "id": "rats",
+          "title": "Rat tickling",
+          "line": "Purdue University. A real welfare technique.",
+          "href": "/certifications"
+        },
+        {
+          "id": "bears",
+          "title": "Montana bear identification",
+          "line": "Montana Fish, Wildlife & Parks.",
+          "href": "/certifications"
+        },
+        {
+          "id": "unicorn",
+          "title": "Unicorn hunter licence",
+          "line": "A novelty. No unicorns so far.",
+          "href": "/certifications"
+        },
+        {
+          "id": "minister",
+          "title": "Ordained minister",
+          "line": "Not yet asked to use it.",
+          "href": "/certifications"
+        }
       ]
     },
     {
       "id": "published",
       "name": "Published work",
       "items": [
-        { "id": "book", "title": "Semiconductors: All About Them, I Guess?", "line": "A plain introduction to the chips everything runs on.", "href": "https://www.amazon.com/dp/B0HBPKS26N" }
+        {
+          "id": "book",
+          "title": "Semiconductors: All About Them, I Guess?",
+          "line": "A plain introduction to the chips everything runs on.",
+          "href": "https://www.amazon.com/dp/B0HBPKS26N"
+        }
       ]
     },
     {
       "id": "awards",
       "name": "Awards",
       "items": [
-        { "id": "nmsc", "title": "National Merit Commended Student", "line": "National Merit Scholarship Program, 2026." }
+        {
+          "id": "nmsc",
+          "title": "National Merit Commended Student",
+          "line": "National Merit Scholarship Program, 2026."
+        }
       ]
     }
   ]
