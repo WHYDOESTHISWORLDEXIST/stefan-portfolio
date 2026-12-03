@@ -73,22 +73,27 @@ function vnoise(x: number, y: number) {
 }
 function fbm(x: number, y: number) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < 4; i++) { s += a * vnoise(x * f, y * f); f *= 2.07; a *= 0.5; } return s; }
 
-// A signpost face with text drawn on a canvas.
+// A painted trail-sign face: wood grain with the name in cream lettering.
 function signTexture(text: string, accent: boolean) {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 160;
   const g = c.getContext('2d')!;
-  g.fillStyle = accent ? '#7d2a1c' : '#6b4a26';
+  g.fillStyle = accent ? '#5a3a21' : '#6e4c2c';
   g.fillRect(0, 0, 512, 160);
-  g.strokeStyle = accent ? '#d9a13f' : '#e8d3a0';
-  g.lineWidth = 8;
-  g.strokeRect(10, 10, 492, 140);
-  g.fillStyle = '#f5ecd6';
-  let size = 54;
-  g.font = `600 ${size}px Georgia, serif`;
-  while (g.measureText(text).width > 460 && size > 22) { size -= 2; g.font = `600 ${size}px Georgia, serif`; }
+  for (let y = 0; y < 160; y += 3) { // grain
+    g.fillStyle = `rgba(0,0,0,${0.04 + 0.06 * Math.abs(Math.sin(y * 0.37 + text.length))})`;
+    g.fillRect(0, y, 512, 1);
+  }
+  g.fillStyle = '#f1e6c8';
+  let size = 58;
+  const font = (n: number) => `700 ${n}px Georgia, serif`;
+  g.font = font(size);
+  while (g.measureText(text).width > 470 && size > 22) { size -= 2; g.font = font(size); }
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  g.shadowColor = 'rgba(0,0,0,.45)';
+  g.shadowBlur = 3;
+  g.shadowOffsetY = 2;
   g.fillText(text, 256, 84);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -142,7 +147,7 @@ export class MountainScene {
     this.stopsT = trie.nodes.map((n) => n.t);
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.mobile ? 1.5 : 1.75));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.mobile ? 1.25 : 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const fogColor = new THREE.Color(0xb9cfe0).convertSRGBToLinear();
@@ -154,14 +159,14 @@ export class MountainScene {
     this.scene.add(sunLight);
 
     // Sky dome with a soft sun glow.
-    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), new THREE.ShaderMaterial({
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(900, 24, 12), new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { sd: { value: sun } },
       vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying vec3 d;uniform vec3 sd;void main(){float y=max(d.y,0.);vec3 c=mix(vec3(.72,.81,.88),vec3(.17,.38,.66),pow(y,.55));float s=max(dot(normalize(d),sd),0.);c+=vec3(1.,.9,.7)*pow(s,240.)*1.5+vec3(1.,.85,.6)*pow(s,8.)*.15;gl_FragColor=vec4(c,1.);}',
     })));
 
     // Terrain.
-    const SEG = opts.mobile ? 256 : 512;
+    const SEG = opts.mobile ? 192 : 384;
     const geo = new THREE.PlaneGeometry(this.W, this.W, SEG, SEG);
     geo.rotateX(-Math.PI / 2);
     const pos = geo.attributes.position;
@@ -190,7 +195,7 @@ export class MountainScene {
     floor.position.y = -0.05;
     this.scene.add(floor);
 
-    this.plantForest(opts.mobile ? 5000 : 11000);
+    this.plantForest(opts.mobile ? 2500 : 6000);
     this.placeSigns();
 
     // Summit flag.
@@ -205,7 +210,7 @@ export class MountainScene {
     flag.position.copy(this.summit);
     this.scene.add(flag);
 
-    this.buildClouds(opts.mobile ? 160 : 280);
+    this.buildClouds(opts.mobile ? 90 : 170);
 
     // The camera follows a smoothed copy of the trunk.
     const raw = trie.trunk.map(([x, z]) => new THREE.Vector3(x, this.hAt(x, z) + 0.4, z));
@@ -262,26 +267,56 @@ export class MountainScene {
     this.scene.add(trees);
   }
 
+  /*
+   * Trail signs: a thick wooden board held between two posts that stand just
+   * outside its ends, so no post ever passes through the board. The name is
+   * painted on both faces, each the right way round, and every sign turns to
+   * face the trail that leads to it: a node sign faces down the mountain, an
+   * item sign faces back along its branch.
+   */
   private placeSigns() {
     const { trie, labels } = this.assets;
-    const postGeo = new THREE.CylinderGeometry(0.07, 0.07, 1.6, 5);
-    postGeo.translate(0, 0.8, 0);
-    const postMat = new THREE.MeshLambertMaterial({ color: 0x5c3d1e });
-    const make = (x: number, z: number, text: string, big: boolean, itemId?: string) => {
+    const wood = new THREE.MeshLambertMaterial({ color: 0x6b4a2f });
+    const postWood = new THREE.MeshLambertMaterial({ color: 0x4a321d });
+    const make = (x: number, z: number, face: THREE.Vector2, text: string, big: boolean, itemId?: string) => {
+      const bw = big ? 2.3 : 1.7, bh = big ? 0.72 : 0.52, bt = 0.08, lift = big ? 1.25 : 0.95, postR = 0.06;
       const g = new THREE.Group();
-      const post = new THREE.Mesh(postGeo, postMat);
-      if (big) post.scale.y = 1.35;
-      g.add(post);
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(big ? 2.2 : 1.6, big ? 0.69 : 0.5), new THREE.MeshLambertMaterial({ map: signTexture(text, big), side: THREE.DoubleSide }));
-      face.position.y = big ? 2.2 : 1.6;
-      g.add(face);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bt), wood);
+      board.position.set(0, lift + bh / 2, 0);
+      g.add(board);
+      const tex = signTexture(text, big);
+      const faceGeo = new THREE.PlaneGeometry(bw * 0.96, bh * 0.92);
+      const faceMat = new THREE.MeshLambertMaterial({ map: tex });
+      const front = new THREE.Mesh(faceGeo, faceMat);
+      front.position.set(0, lift + bh / 2, bt / 2 + 0.004);
+      const back = new THREE.Mesh(faceGeo, faceMat);
+      back.position.set(0, lift + bh / 2, -bt / 2 - 0.004);
+      back.rotation.y = Math.PI; // turned round, so the back reads correctly too
+      g.add(front, back);
+      // Posts sit outside the board's ends and run a little into the ground for slopes.
+      const postH = lift + bh + 0.12 + 0.6;
+      const postGeo = new THREE.CylinderGeometry(postR, postR * 1.15, postH, 6);
+      for (const side of [-1, 1]) {
+        const post = new THREE.Mesh(postGeo, postWood);
+        post.position.set(side * (bw / 2 + postR + 0.01), postH / 2 - 0.6, 0);
+        g.add(post);
+      }
       g.position.set(x, this.hAt(x, z), z);
-      g.lookAt(this.summit.x + (x - this.summit.x) * 2, g.position.y, this.summit.z + (z - this.summit.z) * 2);
-      if (itemId) { face.userData.itemId = itemId; this.picks.push(face); }
+      g.rotation.y = Math.atan2(face.x, face.y); // local +z (the front) now points along `face`
+      if (itemId) { front.userData.itemId = itemId; back.userData.itemId = itemId; this.picks.push(front, back); }
       this.scene.add(g);
+      return g;
     };
-    trie.nodes.forEach((n) => make(n.x, n.z, labels.sections[n.section] ?? n.section, true));
-    trie.branches.forEach((b) => make(b.end.x, b.end.z, labels.items[b.item] ?? b.item, false, b.item));
+    trie.nodes.forEach((n) => {
+      const out = new THREE.Vector2(n.x - this.summit.x, n.z - this.summit.z).normalize();
+      make(n.x, n.z, out, labels.sections[n.section] ?? n.section, true);
+    });
+    trie.branches.forEach((b) => {
+      const prev = b.pts[Math.max(0, b.pts.length - 4)];
+      const back = new THREE.Vector2(prev[0] - b.end.x, prev[1] - b.end.z);
+      if (back.lengthSq() < 1e-6) back.set(b.end.x - this.summit.x, b.end.z - this.summit.z);
+      make(b.end.x, b.end.z, back.normalize(), labels.items[b.item] ?? b.item, false, b.item);
+    });
   }
 
   private buildClouds(count: number) {

@@ -123,34 +123,52 @@ h1, h2, h3,
 @keyframes climbPulse { from { background-size: auto, 110%; } to { background-size: auto, 118%; } }
 @media (prefers-reduced-motion: reduce) { .climbLoading { animation: none; } }
 
-/* Soft bubble surfaces over the scene: birch cream, blurred, with a fern rim. */
+/* Soap bubbles over the scene: nearly clear, frosted just enough to read,
+   with a rainbow sheen round the rim that slowly drifts, and a glint. */
+@property --sheen { syntax: '<angle>'; inherits: false; initial-value: 200deg; }
 .climbAlt, .climbMap, .climbCard, .climbSteps {
-  background: rgba(246, 241, 228, .86);
-  backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
-  box-shadow: 0 12px 34px rgba(20, 42, 31, .28), inset 0 0 0 2px rgba(143, 179, 106, .45), inset 0 2px 0 rgba(255, 255, 255, .7);
+  position: absolute;
+  border: 2px solid transparent;
+  background:
+    radial-gradient(130% 100% at 22% 12%, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 38%) padding-box,
+    radial-gradient(120% 120% at 80% 95%, rgba(190, 150, 255, .16), rgba(255, 255, 255, 0) 55%) padding-box,
+    linear-gradient(rgba(255, 255, 255, .2), rgba(255, 255, 255, .2)) padding-box,
+    conic-gradient(from var(--sheen), rgba(255, 140, 210, .8), rgba(130, 205, 255, .8), rgba(150, 255, 200, .75), rgba(255, 235, 140, .8), rgba(255, 140, 210, .8)) border-box;
+  backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5) brightness(1.06);
+  box-shadow: 0 12px 32px rgba(20, 42, 31, .18), inset 0 0 22px rgba(255, 255, 255, .35), inset -8px -12px 26px rgba(170, 130, 255, .14);
+  animation: sheen 14s linear infinite;
 }
-.climbHud { position: absolute; top: calc(var(--bar-h) + var(--bar-gap) * 2 + 8px); left: clamp(12px, 2.5vw, 28px); display: grid; gap: 12px; justify-items: center; }
-.climbAlt { padding: 6px 14px; border-radius: 999px; color: var(--pine); font: 800 .92rem var(--font-text); }
-.climbMap { position: relative; width: 132px; height: 132px; padding: 6px; border-radius: 50%; overflow: hidden; }
+.climbAlt::after, .climbMap::after, .climbSteps::after, .climbCard::after {
+  content: ''; position: absolute; left: 14%; top: 9%; width: 22%; height: 18%; max-width: 70px; max-height: 26px;
+  border-radius: 50%; background: radial-gradient(rgba(255, 255, 255, .9), rgba(255, 255, 255, 0) 70%);
+  transform: rotate(-24deg); pointer-events: none;
+}
+@keyframes sheen { to { --sheen: 560deg; } }
+@media (prefers-reduced-motion: reduce) { .climbAlt, .climbMap, .climbCard, .climbSteps { animation: none; } }
+.climbCard, .climbAlt, .climbSteps { color: var(--pine-deep); text-shadow: 0 1px 2px rgba(255, 255, 255, .7); }
+.climbHud { position: absolute; z-index: 1; top: calc(var(--bar-h) + var(--bar-gap) * 2 + 8px); left: clamp(12px, 2.5vw, 28px); display: grid; gap: 12px; justify-items: center; }
+.climbAlt { position: relative; padding: 6px 16px; border-radius: 999px; font: 800 .92rem var(--font-text); }
+.climbMap { position: relative; width: 132px; height: 132px; padding: 7px; border-radius: 50%; overflow: hidden; }
 .climbMap img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .climbDot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--amber); border: 2px solid var(--pine-deep); box-shadow: 0 0 0 4px rgba(227, 163, 59, .35); transition: left .15s linear, top .15s linear; }
 .climbCard {
   position: absolute; right: clamp(14px, 3vw, 34px); bottom: clamp(18px, 4vh, 36px); width: min(420px, calc(100% - 28px));
   max-height: calc(100% - var(--bar-h) - 210px); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--fern) transparent;
-  padding: 1.3rem 1.45rem 1.35rem; border-radius: 32px 32px 32px 10px; color: var(--pine);
-  animation: bubbleIn .45s cubic-bezier(.2, .9, .3, 1.25);
+  padding: 1.35rem 1.5rem 1.4rem; border-radius: 34px;
+  animation: bubbleIn .45s cubic-bezier(.2, .9, .3, 1.25), sheen 14s linear infinite;
 }
 /* The tucked-in lower-left corner makes the card read as a speech bubble from the trail. */
 @keyframes bubbleIn { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .climbCard { animation: none; } }
 .climbCard h2 { margin: .45rem 0 .5rem; font-size: clamp(1.4rem, 1.15rem + 1vw, 1.85rem); line-height: 1.1; }
-.climbCard p { margin: 0 0 .6rem; line-height: 1.5; color: #34482f; }
+.climbCard p { margin: 0 0 .6rem; line-height: 1.5; color: #20352a; font-weight: 600; }
 .climbKicker { display: inline-block; margin: 0; padding: .22rem .7rem; border-radius: 999px; background: var(--lichen); color: var(--moss); font: 800 .72rem var(--font-text); letter-spacing: .05em; text-transform: uppercase; }
 .climbRole { color: var(--muted); font-size: .95rem; }
 .climbItems { margin: .5rem 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: .45rem; }
 .climbItems button {
-  padding: .55rem 1rem; border: 0; border-radius: 999px; background: #fffdf7; color: var(--pine);
-  font: 700 .95rem var(--font-text); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(91, 122, 58, .35);
+  padding: .55rem 1rem; border: 0; border-radius: 999px; background: radial-gradient(120% 120% at 25% 15%, rgba(255, 255, 255, .75), rgba(255, 255, 255, .35) 60%); color: var(--pine-deep);
+  font: 800 .95rem var(--font-text); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(130, 205, 255, .55), inset 0 0 10px rgba(255, 255, 255, .6);
   transition: background-color .2s, color .2s, transform .2s;
 }
 .climbItems button:hover { background: var(--moss); color: var(--birch); transform: translateY(-1px); }
@@ -159,13 +177,13 @@ h1, h2, h3,
 .climbButton:hover { background: var(--moss); }
 .climbGhost { background: var(--lichen); color: var(--pine); }
 .climbGhost:hover { background: var(--fern); color: var(--pine-deep); }
-.climbSteps { position: absolute; left: clamp(12px, 2.5vw, 28px); bottom: clamp(18px, 4vh, 36px); display: flex; align-items: center; gap: .5rem; padding: 6px; border-radius: 999px; color: var(--pine); font: 800 .88rem var(--font-text); }
+.climbSteps { left: clamp(12px, 2.5vw, 28px); bottom: clamp(18px, 4vh, 36px); display: flex; align-items: center; gap: .5rem; padding: 6px; border-radius: 999px; font: 800 .88rem var(--font-text); }
 .climbSteps button { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--pine); color: var(--birch); font-size: 1.05rem; cursor: pointer; }
 .climbSteps button:hover { background: var(--moss); }
 .climbSteps button:disabled { background: var(--lichen); color: var(--muted); cursor: default; }
 @media (max-width: 700px) {
   .climbMap { width: 92px; height: 92px; padding: 4px; }
-  .climbCard { left: 14px; right: 14px; width: auto; bottom: 84px; max-height: 46vh; border-radius: 26px 26px 26px 10px; }
+  .climbCard { left: 14px; right: 14px; width: auto; bottom: 84px; max-height: 46vh; border-radius: 28px; }
 }
 
 /* ---------- Home: the plain-text tree (fallback, and always for screen readers) ---------- */
