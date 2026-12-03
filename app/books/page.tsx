@@ -3,10 +3,8 @@ import Image from 'next/image';
 import TopicShell from '../components/TopicShell';
 
 export const metadata: Metadata = {
-  title: 'Books Published — Stefan Cutler',
+  title: 'Books',
   description: 'Books published by Stefan Cutler.',
-  openGraph: { images: [] },
-  twitter: { images: [] },
 };
 
 export default function BooksPage() {

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import PageNav from './PageNav';
 
 type TopicShellProps = {
   eyebrow: string;
@@ -10,10 +11,7 @@ type TopicShellProps = {
 export default function TopicShell({ eyebrow, title, intro, children }: TopicShellProps) {
   return (
     <main id="top" className="topicPage">
-      <nav className="nav shell" aria-label="Topic navigation">
-        <a className="siteMark" href="/" aria-label="Stefan Cutler, home">SC</a>
-        <a className="returnButton" href="/">← Home</a>
-      </nav>
+      <PageNav />
       <header className="topicHero shell">
         <p className="kicker">{eyebrow}</p>
         <h1>{title}</h1>

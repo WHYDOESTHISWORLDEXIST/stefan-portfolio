@@ -29,12 +29,14 @@ export default function Home() {
             <img className="trieMap" src="/climb/map.png" width={512} height={512} alt="Overview map of Mount Rainier with the résumé trail climbing the south face and branches off each stop" />
             <ol className="trieStops" reversed>
               <li className="trieSummit">
-                <h2>Summit · {data.summit.title}</h2>
+                <p className="trieStop">Stop {data.sections.length + 2} of {data.sections.length + 2} · Summit</p>
+                <h2>{data.summit.title}</h2>
                 <p className="trieRole">{data.summit.role}</p>
                 {data.summit.lines.map((l) => <p key={l}>{l}</p>)}
               </li>
-              {[...data.sections].reverse().map((section) => (
+              {[...data.sections].reverse().map((section, i) => (
                 <li key={section.id}>
+                  <p className="trieStop">Stop {data.sections.length + 1 - i} of {data.sections.length + 2}</p>
                   <h2>{section.name}</h2>
                   <ul>
                     {section.items.map((item) => (
@@ -43,6 +45,7 @@ export default function Home() {
                           <a href={item.href} target={external(item.href) ? '_blank' : undefined} rel={external(item.href) ? 'noopener noreferrer' : undefined}>{item.title}</a>
                         ) : <strong>{item.title}</strong>}
                         <span> — {item.line}</span>
+                        {'finished' in item && item.finished && <span className="statusTag isFinished">✓ Finished</span>}
                       </li>
                     ))}
                   </ul>
@@ -65,7 +68,7 @@ export default function Home() {
 
         <footer className="footer shell">
           <span>© 2026 Stefan Cutler · Elevation: Terrain Tiles on AWS (USGS 3DEP)</span>
-          <div className="footerLinks"><a href="/about">About</a><a href="/music">Music</a><a href="/privacy">Privacy</a><a href="/?intro">Replay the intro</a></div>
+          <div className="footerLinks"><a href="/about">About</a><a href="/projects">Projects</a><a href="/music">Music</a><a href="/support">Support</a><a href="/privacy">Privacy</a><a href="/?intro">Replay the intro</a></div>
         </footer>
       </main>
     </>

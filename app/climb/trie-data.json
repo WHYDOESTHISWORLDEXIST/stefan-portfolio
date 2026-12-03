@@ -27,8 +27,14 @@
         {
           "id": "stackwise",
           "title": "Stackwise tolerance calculator",
-          "line": "Works out whether small errors in parts add up to a large one. Live in the browser.",
+          "line": "Works out whether small errors in parts add up to a large one. Live in the browser at /stackwise.",
           "href": "/projects/stackwise-tolerance-calculator"
+        },
+        {
+          "id": "website",
+          "title": "This website",
+          "line": "A résumé you climb: real Rainier elevation, a 3D scene in the browser, and Cloudflare Workers.",
+          "href": "/projects/this-website"
         },
         {
           "id": "modular-arm",
@@ -40,13 +46,15 @@
           "id": "hopper",
           "title": "Click-beetle wooden hopper",
           "line": "Finished. A wooden mechanism that jumps the way a click beetle does.",
-          "href": "/projects/click-beetle-wooden-hopper"
+          "href": "/projects/click-beetle-wooden-hopper",
+          "finished": true
         },
         {
           "id": "mirror",
           "title": "Smart mirror",
-          "line": "Finished. A Raspberry Pi 4 behind a two-way mirror, with a Canvas assignments module.",
-          "href": "/projects/smart-mirror"
+          "line": "Finished. MagicMirror² on a Raspberry Pi 4, with a module I changed to show my Canvas assignments.",
+          "href": "/projects/smart-mirror",
+          "finished": true
         }
       ]
     },

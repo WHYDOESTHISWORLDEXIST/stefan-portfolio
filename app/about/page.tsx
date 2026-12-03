@@ -1,5 +1,7 @@
+import PageNav from '../components/PageNav';
+
 export const metadata = {
-  title: 'About Stefan',
+  title: 'About',
   description: 'What Stefan is reading, playing, recommending and learning right now.',
 };
 
@@ -29,10 +31,7 @@ const shelves = [
 export default function AboutPage() {
   return (
     <main id="top" className="aboutPage">
-      <nav className="nav shell" aria-label="Main navigation">
-        <a className="returnButton" href="/">← Return home</a>
-        <div className="navLinks"><a href="#currently">Currently</a><a href="/#timeline">School</a><a href="/support">Support</a><a href="/contact">Contact</a></div>
-      </nav>
+      <PageNav links={[{ href: '#currently', label: 'Currently' }, { href: '#short-version', label: 'The short version' }]} />
 
       <header className="aboutHero shell">
         <p className="kicker">About me</p>
@@ -57,13 +56,13 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="aboutValues">
+      <section className="aboutValues" id="short-version">
         <div className="shell valuesGrid">
           <p className="kicker">02 / The short version</p>
           <div>
             <h2>I learn by making the mistake myself.</h2>
             <p>Reading about a thing is not the same as building it. So I build it badly, find out why it is bad, and build it again. It is slow, and it is humbling, and it is the only method that has ever worked for me. Sometimes the thing is a website, sometimes a robotic arm, sometimes just a hard subject I read about until it stops frightening me.</p>
-            <a className="textLink" href="/#projects">See what I’m building →</a>
+            <a className="textLink" href="/projects">See what I’m building →</a>
           </div>
         </div>
       </section>

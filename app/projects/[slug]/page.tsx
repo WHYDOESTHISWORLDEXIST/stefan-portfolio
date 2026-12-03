@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import { notFound } from 'next/navigation';
 import { getProject, projects } from '../projects';
+import PageNav from '../../components/PageNav';
 
 type ProjectPageProps = { params: Promise<{ slug: string }> };
 
@@ -13,10 +14,8 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
   const project = getProject((await params).slug);
   if (!project) return {};
   return {
-    title: `${project.title} — Stefan Cutler`,
+    title: project.title,
     description: project.shortDescription,
-    openGraph: { images: [] },
-    twitter: { images: [] },
   };
 }
 
@@ -28,13 +27,10 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
 
   return (
     <main id="top" className="projectPage">
-      <nav className="nav shell" aria-label="Project navigation">
-        <a className="siteMark" href="/" aria-label="Stefan Cutler, home">SC</a>
-        <a className="returnButton" href="/projects">← All projects</a>
-      </nav>
+      <PageNav back={{ href: '/projects', label: 'All projects' }} links={[{ href: '/', label: 'The mountain' }]} />
 
       <header className="projectStoryHero shell">
-        <p className="eyebrow">{project.finished ? 'Finished' : `Still being built · ${project.year.toLowerCase()}`}</p>
+        <p className={`statusTag${project.finished ? ' isFinished' : ''}`}>{project.finished ? '✓ Finished' : 'Still being built'}</p>
         <h1>{project.title}</h1>
         <p className="projectStoryLead">{project.shortDescription}</p>
         <dl className="projectFacts">
@@ -50,9 +46,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             <p className="storyLabel">Photos</p>
             <div className="storyPhotos">
               {project.photos.map((photo) => (
-                <figure className="taped storyPhoto" key={photo.src}>
-                  <span className="tape tapeL" aria-hidden="true" />
-                  <span className="tape tapeR" aria-hidden="true" />
+                <figure className="storyPhoto" key={photo.src}>
                   <Image src={photo.src} width={photo.width} height={photo.height} sizes="(max-width: 700px) 90vw, 420px" alt={photo.alt} />
                   {photo.caption && <figcaption>{photo.caption}</figcaption>}
                 </figure>

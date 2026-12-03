@@ -18,13 +18,15 @@ export type TrieJson = {
 };
 export type Assets = {
   trie: TrieJson;
-  height: Float32Array; // world-unit heights on an N × N grid
+  height: Float32Array; // world-unit heights on a gridN × gridN grid
+  gridN: number; // 1024 on desktop, 512 on phones
+  trailSize: number; // side of the trail-mask image in pixels
   trailPixels: Uint8ClampedArray; // RGBA of trails.png, for keeping trees off the paths
   lightTex: THREE.Texture;
   trailTex: THREE.Texture;
   labels: { sections: Record<string, string>; items: Record<string, string> };
 };
-export type SceneOptions = { mobile: boolean; onPick: (itemId: string) => void };
+export type SceneOptions = { mobile: boolean; lowEnd: boolean; onPick: (itemId: string) => void; onPickNode: (sectionId: string) => void };
 
 const NOISE_GLSL = `
 float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -74,27 +76,27 @@ function vnoise(x: number, y: number) {
 function fbm(x: number, y: number) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < 4; i++) { s += a * vnoise(x * f, y * f); f *= 2.07; a *= 0.5; } return s; }
 
 // A painted trail-sign face: wood grain with the name in cream lettering.
-function signTexture(text: string, accent: boolean) {
+function signTexture(text: string, accent: boolean, W = 512) {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 160;
+  c.width = W; c.height = 160;
   const g = c.getContext('2d')!;
   g.fillStyle = accent ? '#5a3a21' : '#6e4c2c';
-  g.fillRect(0, 0, 512, 160);
+  g.fillRect(0, 0, W, 160);
   for (let y = 0; y < 160; y += 3) { // grain
     g.fillStyle = `rgba(0,0,0,${0.04 + 0.06 * Math.abs(Math.sin(y * 0.37 + text.length))})`;
-    g.fillRect(0, y, 512, 1);
+    g.fillRect(0, y, W, 1);
   }
   g.fillStyle = '#f1e6c8';
   let size = 58;
   const font = (n: number) => `700 ${n}px Georgia, serif`;
   g.font = font(size);
-  while (g.measureText(text).width > 470 && size > 22) { size -= 2; g.font = font(size); }
+  while (g.measureText(text).width > W - 42 && size > 22) { size -= 2; g.font = font(size); }
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.shadowColor = 'rgba(0,0,0,.45)';
   g.shadowBlur = 3;
   g.shadowOffsetY = 2;
-  g.fillText(text, 256, 84);
+  g.fillText(text, W / 2, 84);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -124,7 +126,11 @@ export class MountainScene {
   private ground: THREE.ShaderMaterial;
   private halo = new THREE.Group();
   private flagCloth: THREE.Mesh;
-  private picks: THREE.Object3D[] = [];
+  // Every sign's board centre, for picking by where it appears on screen.
+  private targets: { kind: 'item' | 'node'; id: string; at: THREE.Vector3 }[] = [];
+  // The trailhead and summit boards, which grow so they can be read from far off.
+  private bigSigns: { g: THREE.Group; at: THREE.Vector3; baseY: number; mid: number; summit: boolean }[] = [];
+  private terrain!: THREE.Mesh;
   private signs: THREE.Group[] = []; // turned to face the camera every frame
   private raycaster = new THREE.Raycaster();
   private path: THREE.Vector3[] = [];
@@ -134,6 +140,9 @@ export class MountainScene {
   private cur = 0;
   private focus: THREE.Vector3 | null = null;
   private raf = 0;
+  private idleFrames = 0;
+  private lastCam = new THREE.Vector3();
+  private lastLook = new THREE.Vector3();
   private clock = 0;
   private W: number;
   private N: number;
@@ -142,11 +151,11 @@ export class MountainScene {
 
   constructor(private canvas: HTMLCanvasElement, private assets: Assets, private opts: SceneOptions) {
     const { trie } = assets;
-    this.W = trie.meta.W; this.N = trie.meta.N; this.H = assets.height;
+    this.W = trie.meta.W; this.N = assets.gridN; this.H = assets.height;
     this.summit = new THREE.Vector3(trie.summit.x, trie.summit.y, trie.summit.z);
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !opts.mobile, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.mobile ? 1.25 : 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, opts.lowEnd ? 1 : opts.mobile ? 1.25 : 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
     const fogColor = new THREE.Color(0xb9cfe0).convertSRGBToLinear();
@@ -187,7 +196,8 @@ export class MountainScene {
       vertexShader: 'varying vec3 vW;varying vec3 vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normal;gl_Position=projectionMatrix*viewMatrix*w;}',
       fragmentShader: GROUND_FRAG,
     });
-    this.scene.add(new THREE.Mesh(geo, this.ground));
+    this.terrain = new THREE.Mesh(geo, this.ground);
+    this.scene.add(this.terrain);
     // A valley floor running out to the horizon, lost in the haze.
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(5000, 5000), new THREE.MeshBasicMaterial({ color: 0xb9cfe0 }));
     floor.rotation.x = -Math.PI / 2;
@@ -223,6 +233,7 @@ export class MountainScene {
     this.look = new THREE.Vector3(this.summit.x, 22, this.summit.z);
 
     canvas.addEventListener('click', this.onClick);
+    canvas.addEventListener('pointermove', this.onHover);
     this.resize();
     this.frame();
   }
@@ -238,7 +249,7 @@ export class MountainScene {
 
   private plantForest(count: number) {
     const { trailPixels, trie } = this.assets;
-    const TM = trie.meta.trailMask;
+    const TM = this.assets.trailSize;
     const treeline = trie.summit.y * 0.3;
     const geo = new THREE.ConeGeometry(0.32, 1.5, 6);
     geo.translate(0, 0.75, 0);
@@ -276,15 +287,18 @@ export class MountainScene {
     const { trie, labels } = this.assets;
     const wood = new THREE.MeshLambertMaterial({ color: 0x6b4a2f });
     const postWood = new THREE.MeshLambertMaterial({ color: 0x4a321d });
-    const make = (x: number, z: number, face: THREE.Vector2, text: string, big: boolean, itemId?: string) => {
-      const bw = big ? 2.3 : 1.7, bh = big ? 0.72 : 0.52, bt = 0.08, lift = big ? 1.25 : 0.95, postR = 0.06;
+    // big: a section sign; 'wide': the long boards at the trailhead and the summit.
+    const make = (x: number, z: number, face: THREE.Vector2, text: string, big: boolean | 'wide', pick: { kind: 'item' | 'node'; id: string }) => {
+      const wide = big === 'wide';
+      const bw = wide ? 3.6 : big ? 2.3 : 1.7, bh = wide ? 0.8 : big ? 0.72 : 0.52, bt = 0.08, lift = big ? 1.25 : 0.95, postR = wide ? 0.08 : 0.06;
       const g = new THREE.Group();
-      const board = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bt), wood);
+      // The long boards ignore the haze, so they stay crisp from far away.
+      const board = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bt), wide ? new THREE.MeshLambertMaterial({ color: 0x6b4a2f, fog: false }) : wood);
       board.position.set(0, lift + bh / 2, 0);
       g.add(board);
-      const tex = signTexture(text, big);
+      const tex = signTexture(text, !!big, wide ? Math.round(512 * (3.6 / 0.8) / (2.3 / 0.72)) : 512);
       const faceGeo = new THREE.PlaneGeometry(bw * 0.96, bh * 0.92);
-      const faceMat = new THREE.MeshLambertMaterial({ map: tex });
+      const faceMat = new THREE.MeshLambertMaterial({ map: tex, fog: !wide });
       const front = new THREE.Mesh(faceGeo, faceMat);
       front.position.set(0, lift + bh / 2, bt / 2 + 0.004);
       const back = new THREE.Mesh(faceGeo, faceMat);
@@ -295,26 +309,39 @@ export class MountainScene {
       const postH = lift + bh + 0.12 + 0.6;
       const postGeo = new THREE.CylinderGeometry(postR, postR * 1.15, postH, 6);
       for (const side of [-1, 1]) {
-        const post = new THREE.Mesh(postGeo, postWood);
+        const post = new THREE.Mesh(postGeo, wide ? new THREE.MeshLambertMaterial({ color: 0x4a321d, fog: false }) : postWood);
         post.position.set(side * (bw / 2 + postR + 0.01), postH / 2 - 0.6, 0);
         g.add(post);
       }
       g.position.set(x, this.hAt(x, z), z);
       g.rotation.y = Math.atan2(face.x, face.y); // starting direction; frame() keeps it facing the camera
       this.signs.push(g);
-      if (itemId) { front.userData.itemId = itemId; back.userData.itemId = itemId; this.picks.push(front, back); }
+      const at = new THREE.Vector3(x, this.hAt(x, z) + lift + bh / 2, z);
+      this.targets.push({ ...pick, at });
+      if (wide) this.bigSigns.push({ g, at, baseY: this.hAt(x, z), mid: lift + bh / 2, summit: pick.id === 'summit' });
       this.scene.add(g);
       return g;
     };
+    // The trailhead: beside the start of the trail, facing down the hill.
+    const [hx, hz] = trie.trunk[0];
+    const [ux, uz] = trie.trunk[Math.min(trie.trunk.length - 1, 6)];
+    const up = new THREE.Vector2(ux - hx, uz - hz).normalize();
+    const side = new THREE.Vector2(-up.y, up.x);
+    make(hx + side.x * 1.8 + up.x * 0.6, hz + side.y * 1.8 + up.y * 0.6, up.clone().negate(), 'All of Stefan Cutler ahead', 'wide', { kind: 'node', id: 'trailhead' });
+    // The summit: just below the flag, on the side the trail comes up.
+    const [ex, ez] = trie.trunk[Math.max(0, trie.trunk.length - 8)];
+    const down = new THREE.Vector2(ex - this.summit.x, ez - this.summit.z).normalize();
+    const across = new THREE.Vector2(-down.y, down.x);
+    make(this.summit.x + down.x * 1.1 + across.x * 1.7, this.summit.z + down.y * 1.1 + across.y * 1.7, down, 'Summit · 14,410 ft', 'wide', { kind: 'node', id: 'summit' });
     trie.nodes.forEach((n) => {
       const out = new THREE.Vector2(n.x - this.summit.x, n.z - this.summit.z).normalize();
-      make(n.x, n.z, out, labels.sections[n.section] ?? n.section, true);
+      make(n.x, n.z, out, labels.sections[n.section] ?? n.section, true, { kind: 'node', id: n.section });
     });
     trie.branches.forEach((b) => {
       const prev = b.pts[Math.max(0, b.pts.length - 4)];
       const back = new THREE.Vector2(prev[0] - b.end.x, prev[1] - b.end.z);
       if (back.lengthSq() < 1e-6) back.set(b.end.x - this.summit.x, b.end.z - this.summit.z);
-      make(b.end.x, b.end.z, back.normalize(), labels.items[b.item] ?? b.item, false, b.item);
+      make(b.end.x, b.end.z, back.normalize(), labels.items[b.item] ?? b.item, false, { kind: 'item', id: b.item });
     });
   }
 
@@ -336,12 +363,50 @@ export class MountainScene {
     this.scene.add(this.halo);
   }
 
-  private onClick = (e: MouseEvent) => {
+  /*
+   * Picking. From the trailhead a sign is only a few pixels across, so an exact
+   * hit is nearly impossible. Instead, take the visible sign whose board is
+   * nearest the pointer on screen, within a comfortable radius (bigger for
+   * fingers). Signs hidden behind the mountain don't count.
+   */
+  private signAt(clientX: number, clientY: number) {
     const r = this.canvas.getBoundingClientRect();
-    const v = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    this.raycaster.setFromCamera(v, this.camera);
-    const hit = this.raycaster.intersectObjects(this.picks, false)[0];
-    if (hit?.object.userData.itemId) this.opts.onPick(hit.object.userData.itemId as string);
+    const radius = this.opts.mobile ? 34 : 24;
+    const v = new THREE.Vector3();
+    let best: (typeof this.targets)[number] | null = null, bestD = radius;
+    for (const t of this.targets) {
+      v.copy(t.at).project(this.camera);
+      if (v.z > 1 || v.z < -1) continue; // behind the camera
+      const sx = r.left + (v.x + 1) / 2 * r.width, sy = r.top + (1 - v.y) / 2 * r.height;
+      const d = Math.hypot(sx - clientX, sy - clientY);
+      if (d >= bestD) continue;
+      // Hidden by the mountain? Look along the line from the camera to the board.
+      const toSign = t.at.clone().sub(this.camera.position);
+      const dist = toSign.length();
+      this.raycaster.set(this.camera.position, toSign.normalize());
+      this.raycaster.far = dist - 0.6;
+      const blocked = this.raycaster.intersectObject(this.terrain, false).length > 0;
+      this.raycaster.far = Infinity;
+      if (blocked) continue;
+      best = t; bestD = d;
+    }
+    return best;
+  }
+
+  private onClick = (e: MouseEvent) => {
+    const t = this.signAt(e.clientX, e.clientY);
+    if (!t) return;
+    if (t.kind === 'item') this.opts.onPick(t.id);
+    else this.opts.onPickNode(t.id);
+  };
+
+  private hoverAt = 0;
+  private onHover = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse') return;
+    const now = performance.now();
+    if (now - this.hoverAt < 80) return; // a few checks a second is plenty
+    this.hoverAt = now;
+    this.canvas.style.cursor = this.signAt(e.clientX, e.clientY) ? 'pointer' : '';
   };
 
   /** 0 = trailhead, 1 = summit. */
@@ -357,7 +422,8 @@ export class MountainScene {
   /** Where the climber is, for the inset map and altitude readout. */
   position() {
     const f = this.cur * (this.path.length - 1);
-    const p = this.path[Math.min(this.path.length - 1, Math.round(f))];
+    // Looking at a sign: report where that sign stands, not the trail below.
+    const p = this.focus ? this.focus.clone().setY(this.hAt(this.focus.x, this.focus.z)) : this.path[Math.min(this.path.length - 1, Math.round(f))];
     return { x: p.x, z: p.z, y: p.y, feet: Math.round((((p.y / this.assets.trie.meta.EX) * this.assets.trie.meta.MPU) + this.assets.trie.meta.LO) * 3.28084) };
   }
 
@@ -401,8 +467,13 @@ export class MountainScene {
       const hHalf = Math.atan(Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect);
       const fit = Math.max(11, (node.spread * 1.35) / Math.tan(hHalf));
       const right = new THREE.Vector3(out.z, 0, -out.x); // the camera's right, looking up the mountain
+      const portrait = this.camera.aspect < 1;
       want = p.clone().add(out.clone().multiplyScalar(9 + near * (fit - 9) + over * 150)).add(new THREE.Vector3(0, 4.5 + near * (fit * 0.45 - 4.5) + over * 48 + (this.cur > 0.9 ? 6 : 0), 0));
-      const rowCentre = new THREE.Vector3(node.x, node.y + 1.1, node.z).add(right.multiplyScalar(node.spread * 0.28)); // nudge the group left of the card
+      // Landscape: nudge the group left of the card. Portrait: the card covers the
+      // bottom of the screen, so aim low and the group sits in the open space above it.
+      const rowCentre = portrait
+        ? new THREE.Vector3(node.x, node.y + 1.1 - fit * 0.2, node.z)
+        : new THREE.Vector3(node.x, node.y + 1.1, node.z).add(right.multiplyScalar(node.spread * 0.28));
       lookAt = this.cur > 0.96 ? this.summit.clone().add(new THREE.Vector3(0, 1, 0)) : over > 0.4 ? new THREE.Vector3(this.summit.x, 24, this.summit.z) : near > 0.3 ? rowCentre : ahead.clone().add(new THREE.Vector3(0, 1.5, 0));
     }
     const ground = this.hAt(want.x, want.z);
@@ -413,16 +484,32 @@ export class MountainScene {
     this.camera.lookAt(this.look);
     // Every sign turns on its posts to face the viewer, so the name is always readable.
     for (const g of this.signs) g.rotation.y = Math.atan2(this.camPos.x - g.position.x, this.camPos.z - g.position.z);
+    // From the opening overview the trailhead board is blown up so its words can be
+    // read; it shrinks to normal size as the climb begins. The summit board grows a
+    // little with distance so it reads on the way up.
+    for (const b of this.bigSigns) {
+      const k = b.summit ? THREE.MathUtils.clamp(this.camPos.distanceTo(b.g.position) / 16, 1, 2.2) : 1 + over * 6.5;
+      b.g.scale.setScalar(k);
+      b.at.y = b.baseY + b.mid * k;
+    }
     (this.ground.uniforms.cp.value as THREE.Vector3).copy(this.camPos);
     this.halo.rotation.y += 0.0007;
     this.flagCloth.rotation.y = Math.sin(this.clock * 3) * 0.25;
-    this.renderer.render(this.scene, this.camera);
+    // Once the camera has settled, only redraw every few frames: the slow cloud
+    // drift doesn't need 60 a second, and phones keep their battery.
+    const moved = this.camPos.distanceTo(this.lastCam) + this.look.distanceTo(this.lastLook);
+    this.lastCam.copy(this.camPos);
+    this.lastLook.copy(this.look);
+    this.idleFrames = moved < 0.002 && Math.abs(this.goal - this.cur) < 1e-4 ? this.idleFrames + 1 : 0;
+    const every = this.opts.mobile ? 4 : 2;
+    if (this.idleFrames < 30 || this.idleFrames % every === 0) this.renderer.render(this.scene, this.camera);
     this.raf = requestAnimationFrame(this.frame);
   };
 
   dispose() {
     cancelAnimationFrame(this.raf);
     this.canvas.removeEventListener('click', this.onClick);
+    this.canvas.removeEventListener('pointermove', this.onHover);
     this.renderer.dispose();
   }
 }
