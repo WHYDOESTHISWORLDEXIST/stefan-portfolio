@@ -125,6 +125,7 @@ export class MountainScene {
   private halo = new THREE.Group();
   private flagCloth: THREE.Mesh;
   private picks: THREE.Object3D[] = [];
+  private signs: THREE.Group[] = []; // turned to face the camera every frame
   private raycaster = new THREE.Raycaster();
   private path: THREE.Vector3[] = [];
   private camPos: THREE.Vector3;
@@ -270,9 +271,8 @@ export class MountainScene {
   /*
    * Trail signs: a thick wooden board held between two posts that stand just
    * outside its ends, so no post ever passes through the board. The name is
-   * painted on both faces, each the right way round, and every sign turns to
-   * face the trail that leads to it: a node sign faces down the mountain, an
-   * item sign faces back along its branch.
+   * painted on both faces, each the right way round, and every sign turns
+   * on its posts to face the viewer as the camera moves (see frame()).
    */
   private placeSigns() {
     const { trie, labels } = this.assets;
@@ -302,7 +302,8 @@ export class MountainScene {
         g.add(post);
       }
       g.position.set(x, this.hAt(x, z), z);
-      g.rotation.y = Math.atan2(face.x, face.y); // local +z (the front) now points along `face`
+      g.rotation.y = Math.atan2(face.x, face.y); // starting direction; frame() keeps it facing the camera
+      this.signs.push(g);
       if (itemId) { front.userData.itemId = itemId; back.userData.itemId = itemId; this.picks.push(front, back); }
       this.scene.add(g);
       return g;
@@ -351,7 +352,8 @@ export class MountainScene {
   /** Fly out to an item's signpost, or back to the trunk with null. */
   focusItem(itemId: string | null) {
     const b = itemId ? this.assets.trie.branches.find((x) => x.item === itemId) : null;
-    this.focus = b ? new THREE.Vector3(b.end.x, this.hAt(b.end.x, b.end.z) + 1.4, b.end.z) : null;
+    // Aim at the middle of the board (an item sign's board sits about 1.2 units up).
+    this.focus = b ? new THREE.Vector3(b.end.x, this.hAt(b.end.x, b.end.z) + 1.21, b.end.z) : null;
   }
 
   /** Where the climber is, for the inset map and altitude readout. */
@@ -384,8 +386,12 @@ export class MountainScene {
     const over = Math.max(0, 1 - this.cur * 14);
     let want: THREE.Vector3, lookAt: THREE.Vector3;
     if (this.focus) {
-      const back = new THREE.Vector3(this.focus.x - p.x, 0, this.focus.z - p.z).normalize();
-      want = this.focus.clone().sub(back.multiplyScalar(5)).add(out.clone().multiplyScalar(3)).add(new THREE.Vector3(0, 2.5, 0));
+      // Stand a few steps in front of the board, on the side the trail comes from,
+      // at about eye level, so the painted face fills the view.
+      const toTrail = new THREE.Vector3(p.x - this.focus.x, 0, p.z - this.focus.z);
+      if (toTrail.lengthSq() < 1e-4) toTrail.copy(out);
+      toTrail.normalize();
+      want = this.focus.clone().add(toTrail.multiplyScalar(4.2)).add(new THREE.Vector3(0, 0.55, 0));
       lookAt = this.focus.clone();
     } else {
       want = p.clone().add(out.clone().multiplyScalar(9 + near * 9 + over * 150)).add(new THREE.Vector3(0, 4.5 + near * 8 + over * 48 + (this.cur > 0.9 ? 6 : 0), 0));
@@ -397,6 +403,8 @@ export class MountainScene {
     this.look.lerp(lookAt, 0.05);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.look);
+    // Every sign turns on its posts to face the viewer, so the name is always readable.
+    for (const g of this.signs) g.rotation.y = Math.atan2(this.camPos.x - g.position.x, this.camPos.z - g.position.z);
     (this.ground.uniforms.cp.value as THREE.Vector3).copy(this.camPos);
     this.halo.rotation.y += 0.0007;
     this.flagCloth.rotation.y = Math.sin(this.clock * 3) * 0.25;
