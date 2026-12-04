@@ -14,12 +14,12 @@ const shelves = [
   {
     number: '02',
     title: 'The book I’m reading',
-    note: 'Animal Farm by George Orwell',
+    note: 'Crime and Punishment by Fyodor Dostoyevsky',
   },
   {
     number: '03',
     title: 'Books I’d press on anyone',
-    note: '1984 · Rich Dad Poor Dad',
+    note: '1984 · Animal Farm · Rich Dad Poor Dad',
   },
   {
     number: '04',

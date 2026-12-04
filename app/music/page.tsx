@@ -37,8 +37,8 @@ export default function MusicPage() {
         <div className="featuredSong">
           <span className="featuredSongLabel">This week</span>
           <div>
-            <h2 id="song-of-week-title">Hoops</h2>
-            <p>by Liam McCay</p>
+            <h2 id="song-of-week-title">Love (MKB)</h2>
+            <p>by CHe</p>
           </div>
           <span className="featuredSongMark" aria-hidden="true">♪</span>
         </div>
