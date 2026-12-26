@@ -140,7 +140,7 @@ DATA.sections.forEach((section, si) => {
   // Try seeds in turn until one scatters every sign with no three in a line.
   let rand, spots;
   for (let attempt = 0; ; attempt++) {
-    if (attempt > 60) throw new Error(`could not scatter the ${section.id} signs`);
+    if (attempt > 3000) throw new Error(`could not scatter the ${section.id} signs`);
     rand = rng(1009 * (si + 1) + n + attempt * 7919);
     spots = []; // [acrossOffset, alongOffset]
     let forced = false;
@@ -164,7 +164,7 @@ DATA.sections.forEach((section, si) => {
         if (area2 / longest < 1.1) lined = true;
       }
       if (lined && tries < 3000) continue;
-      if (lined) forced = true;
+      if (lined || gap < 2.5) forced = true; // no good: try the next seed
       spots.push([u, v]);
       break;
     }
