@@ -37,6 +37,12 @@
           "href": "/projects/this-website"
         },
         {
+          "id": "fragrance",
+          "title": "Fragrance Finder",
+          "line": "A live perfume quiz, planned as 27 Jira-format tickets and built by five AI agents I directed.",
+          "href": "/projects/fragrance-finder"
+        },
+        {
           "id": "modular-arm",
           "title": "Modular robotic arm",
           "line": "Research into an arm whose software adapts to the parts it is built from.",

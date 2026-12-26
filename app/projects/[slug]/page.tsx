@@ -30,7 +30,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       <PageNav back={{ href: '/projects', label: 'All projects' }} links={[{ href: '/', label: 'The mountain' }]} />
 
       <header className="projectStoryHero shell">
-        <p className={`statusTag${project.finished ? ' isFinished' : ''}`}>{project.finished ? '✓ Finished' : 'Still being built'}</p>
+        <p className={`statusTag${project.finished ? ' isFinished' : ''}`}>{project.finished ? '✓ Finished' : project.year === 'Live' ? 'Live' : 'Still being built'}</p>
         <h1>{project.title}</h1>
         <p className="projectStoryLead">{project.shortDescription}</p>
         <dl className="projectFacts">
